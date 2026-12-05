@@ -137,7 +137,34 @@ try { tg.expand(); } catch(e) {}
 try { tg.setHeaderColor('#0d1017'); } catch(e) {}
 try { tg.setBackgroundColor('#0a0c10'); } catch(e) {}
 
-const API_BASE_URL = "https://shift-mpeg-kong-collectables.trycloudflare.com";
+/* رابط API متغير: يُقرأ من config.json في GitHub، فتغيير النفق لا يحتاج تعديل الصفحات */
+const CONFIG_URLS = [
+  "https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json",
+  "config.json"
+];
+let API_BASE_URL = "https://thousands-cms-typing-leaders.trycloudflare.com";
+try { API_BASE_URL = localStorage.getItem("sm_api_base") || API_BASE_URL; } catch (e) {}
+async function loadApiConfig() {
+  for (const url of CONFIG_URLS) {
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const r = await fetch(url + sep + "t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) continue;
+      const cfg = await r.json();
+      const api = String(cfg.api || cfg.apiBaseUrl || "").trim().replace(/\/$/, "");
+      const parsed = new URL(api);
+      if (parsed.protocol !== "https:") continue;
+      API_BASE_URL = api;
+      try {
+        localStorage.setItem("sm_api_base", api);
+        if (cfg.updated) localStorage.setItem("sm_api_updated", String(cfg.updated));
+      } catch (e) {}
+      return API_BASE_URL;
+    } catch (e) {}
+  }
+  return API_BASE_URL;
+}
+const apiReady = loadApiConfig();
 const DATA_URL = "https://raw.githubusercontent.com/kanoahmed467/my-bot/main/data.json";
 const HOME_PAGE = "index.html";
 const PAGE_SIZE = 60;
@@ -180,6 +207,7 @@ async function fixCover(img, id) {
   if (fixing.has(id)) return;
   fixing.add(id);
   try {
+    await apiReady;
     const r = await fetch(`${API_BASE_URL}/api/fix_cover/${id}`);
     const d = await r.json();
     if (d.success) setTimeout(() => { img.src = `https://raw.githubusercontent.com/kanoahmed467/my-bot/main/covers/${id}.jpg?t=${Date.now()}`; }, 5000);
@@ -345,6 +373,7 @@ function renderSimilar() {
 
 /* ---------- التشغيل ---------- */
 async function init() {
+  await apiReady;
   if (!mangaId) return showError('رابط غير صحيح', 'لم يتم تحديد العمل المطلوب.');
   try {
     const res = await fetch(`${API_BASE_URL}/api/manga/${mangaId}`, { cache: 'no-store' });
@@ -384,6 +413,7 @@ async function sendReport(reason) {
   const uid = tg.initDataUnsafe?.user?.id || localStorage.getItem('sm_uid') || '';
   const initData = tg.initData || sessionStorage.getItem('sm_tg_init') || '';
   try {
+    await apiReady;
     const r = await fetch(`${API_BASE_URL}/api/report?uid=${encodeURIComponent(uid)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },

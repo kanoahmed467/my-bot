@@ -728,7 +728,34 @@
         let heroMangaId = null;
 
         // الرابط الذي حصلت عليه من لوحة التحكم 
-        const API_BASE_URL = "https://shift-mpeg-kong-collectables.trycloudflare.com";
+        /* رابط API متغير: يُقرأ من config.json في GitHub، فتغيير النفق لا يحتاج تعديل الصفحات */
+const CONFIG_URLS = [
+  "https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json",
+  "config.json"
+];
+let API_BASE_URL = "https://thousands-cms-typing-leaders.trycloudflare.com";
+try { API_BASE_URL = localStorage.getItem("sm_api_base") || API_BASE_URL; } catch (e) {}
+async function loadApiConfig() {
+  for (const url of CONFIG_URLS) {
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const r = await fetch(url + sep + "t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) continue;
+      const cfg = await r.json();
+      const api = String(cfg.api || cfg.apiBaseUrl || "").trim().replace(/\/$/, "");
+      const parsed = new URL(api);
+      if (parsed.protocol !== "https:") continue;
+      API_BASE_URL = api;
+      try {
+        localStorage.setItem("sm_api_base", api);
+        if (cfg.updated) localStorage.setItem("sm_api_updated", String(cfg.updated));
+      } catch (e) {}
+      return API_BASE_URL;
+    } catch (e) {}
+  }
+  return API_BASE_URL;
+}
+const apiReady = loadApiConfig();
 
         let currentUser = {
             id: null,
@@ -768,6 +795,7 @@ const STATUS_INFO = {
 const getStatusInfo = (s) => STATUS_INFO[s] || { text: s || 'غير محدد', title: 'أخرى', badge: 'bg-gray-600/90', border: 'border-gray-500' };
 
 async function fetchRealtimeUserData() {
+    await apiReady;
     if (!currentUser.id) {
         favoritesLoaded = true;
         renderMyList();
@@ -1042,6 +1070,7 @@ function openMyList() {
 
         async function loadApp() {
             try {
+                await apiReady;
                 // سحب الداتا جاهزة ومقسمة من الـ API 
                 const liveResponse = await fetch(`${API_BASE_URL}/api/latest`);
                 const data = await liveResponse.json();

@@ -122,7 +122,34 @@ body.hide .bot{transform:translateY(100%)}
 
 <script>
 /* ============ إعدادات ============ */
-const API = "https://shift-mpeg-kong-collectables.trycloudflare.com";
+/* رابط API متغير: يُقرأ من config.json في GitHub، فتغيير النفق لا يحتاج تعديل الصفحات */
+const CONFIG_URLS = [
+  "https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json",
+  "config.json"
+];
+let API = "https://thousands-cms-typing-leaders.trycloudflare.com";
+try { API = localStorage.getItem("sm_api_base") || API; } catch (e) {}
+async function loadApiConfig() {
+  for (const url of CONFIG_URLS) {
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const r = await fetch(url + sep + "t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) continue;
+      const cfg = await r.json();
+      const api = String(cfg.api || cfg.apiBaseUrl || "").trim().replace(/\/$/, "");
+      const parsed = new URL(api);
+      if (parsed.protocol !== "https:") continue;
+      API = api;
+      try {
+        localStorage.setItem("sm_api_base", api);
+        if (cfg.updated) localStorage.setItem("sm_api_updated", String(cfg.updated));
+      } catch (e) {}
+      return API;
+    } catch (e) {}
+  }
+  return API;
+}
+const apiReady = loadApiConfig();
 // رابط البوت لزرار "فتح في البوت": manga.html بيحفظه تلقائي (sm_bot_<id>)، وده قيمة احتياطية لو مش موجود.
 let BOT_URL = "";
 
@@ -331,6 +358,7 @@ document.addEventListener("click", (e) => {
 
 /* ============ تشغيل ============ */
 async function init() {
+  await apiReady;
   if (!mangaId || !chapter) { showError("رابط الفصل ناقص."); return; }
   buildBars();
   // آخر فصل اتقرى (نفس صيغة manga.html) عشان زرار "تابع من" يفضل صح حتى لو انتقلت بالتالي/السابق

@@ -248,7 +248,34 @@
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
 try { tg.BackButton.show(); tg.BackButton.onClick(() => history.back()); } catch (e) {}
 
-const API = "https://shift-mpeg-kong-collectables.trycloudflare.com";
+/* رابط API متغير: يُقرأ من config.json في GitHub، فتغيير النفق لا يحتاج تعديل الصفحات */
+const CONFIG_URLS = [
+  "https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json",
+  "config.json"
+];
+let API = "https://thousands-cms-typing-leaders.trycloudflare.com";
+try { API = localStorage.getItem("sm_api_base") || API; } catch (e) {}
+async function loadApiConfig() {
+  for (const url of CONFIG_URLS) {
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const r = await fetch(url + sep + "t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) continue;
+      const cfg = await r.json();
+      const api = String(cfg.api || cfg.apiBaseUrl || "").trim().replace(/\/$/, "");
+      const parsed = new URL(api);
+      if (parsed.protocol !== "https:") continue;
+      API = api;
+      try {
+        localStorage.setItem("sm_api_base", api);
+        if (cfg.updated) localStorage.setItem("sm_api_updated", String(cfg.updated));
+      } catch (e) {}
+      return API;
+    } catch (e) {}
+  }
+  return API;
+}
+const apiReady = loadApiConfig();
 const urlParams = new URLSearchParams(location.search);
 const MY_UID = tg.initDataUnsafe?.user?.id || urlParams.get("uid") || localStorage.getItem("sm_uid") || "";
 const MY_INIT_DATA = tg.initData || sessionStorage.getItem("sm_tg_init") || "";
@@ -271,6 +298,7 @@ function fmtAgo(sec) {
 }
 
 async function fetchLiveUsers(silent = false) {
+  await apiReady;
   try {
     const r = await fetch(`${API}/api/admin/live_users?uid=${encodeURIComponent(MY_UID)}`, { headers: headers() });
     const d = await r.json();
@@ -356,6 +384,7 @@ fetchLiveUsers();
 liveTimer = setInterval(() => fetchLiveUsers(true), 4000);
 
 async function loadOverview() {
+  await apiReady;
   $("view-box").innerHTML = `<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>جاري جلب الطلبات وبيانات الأعضاء من تليجرام...</div>`;
   try {
     const r = await fetch(`${API}/api/admin/overview?uid=${encodeURIComponent(MY_UID)}`, { headers: headers() });
@@ -521,6 +550,7 @@ function openFullText(idx) {
 async function actSub(sid, action) {
   const note = ($("sub-note-" + sid)?.value || "").trim();
   try {
+    await apiReady;
     const r = await fetch(`${API}/api/admin/submission_action?uid=${encodeURIComponent(MY_UID)}`, {
       method: "POST", headers: headers(),
       body: JSON.stringify({ admin_id: MY_UID, submission_id: sid, action, note })
@@ -538,6 +568,7 @@ async function searchMangaForReq(reqId) {
   if (!q) return;
   resBox.innerHTML = `<div style="font-size:12px;color:#60a5fa;padding:6px">⏳ جاري البحث في مكتبة البوت...</div>`;
   try {
+    await apiReady;
     const r = await fetch(`${API}/api/search?q=${encodeURIComponent(q)}`);
     const d = await r.json();
     if (!d.success || !d.results.length) {
@@ -562,6 +593,7 @@ async function actReq(reqId, action, mangaId) {
     return;
   }
   try {
+    await apiReady;
     const r = await fetch(`${API}/api/admin/request_action?uid=${encodeURIComponent(MY_UID)}`, {
       method: "POST", headers: headers(),
       body: JSON.stringify({ admin_id: MY_UID, request_id: reqId, action, manga_id: mangaId, reply_text: replyText })
@@ -576,6 +608,7 @@ async function actReq(reqId, action, mangaId) {
 
 async function actReport(mangaId, action) {
   try {
+    await apiReady;
     const r = await fetch(`${API}/api/admin/report_action?uid=${encodeURIComponent(MY_UID)}`, {
       method: "POST", headers: headers(),
       body: JSON.stringify({ admin_id: MY_UID, manga_id: mangaId, action })
@@ -588,6 +621,7 @@ async function actReport(mangaId, action) {
 
 async function toggleTrust(userId, trust) {
   try {
+    await apiReady;
     const r = await fetch(`${API}/api/admin/trust_action?uid=${encodeURIComponent(MY_UID)}`, {
       method: "POST", headers: headers(),
       body: JSON.stringify({ admin_id: MY_UID, user_id: userId, trust })
