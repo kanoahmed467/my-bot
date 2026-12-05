@@ -248,7 +248,7 @@
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
 try { tg.BackButton.show(); tg.BackButton.onClick(() => history.back()); } catch (e) {}
 
-const API = "https://apispeedmanga.hidenplay.net";
+const API = "https://shift-mpeg-kong-collectables.trycloudflare.com";
 const urlParams = new URLSearchParams(location.search);
 const MY_UID = tg.initDataUnsafe?.user?.id || urlParams.get("uid") || localStorage.getItem("sm_uid") || "";
 const MY_INIT_DATA = tg.initData || sessionStorage.getItem("sm_tg_init") || "";
