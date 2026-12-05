@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>دعم البوت بالإعلانات</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #0f172a; color: #f8fafc; font-family: Arial, sans-serif; }
+    .card { width: min(440px, 100%); padding: 28px 22px; text-align: center; border: 1px solid #334155; border-radius: 22px; background: #172235; box-shadow: 0 18px 50px #0005; }
+    .icon { font-size: 46px; margin-bottom: 8px; }
+    h1 { margin: 0 0 10px; font-size: 24px; }
+    p { color: #cbd5e1; line-height: 1.8; margin: 0 0 22px; }
+    button { width: 100%; border: 0; border-radius: 13px; padding: 14px 18px; color: white; background: #1688f0; font-size: 17px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .65; cursor: wait; }
+    #status { min-height: 24px; margin-top: 16px; color: #93c5fd; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="icon">📺</div>
+    <h1>دعم البوت بالإعلانات</h1>
+    <p>شاهد إعلانًا قصيرًا للمساعدة في استمرار البوت وتطويره. شكرًا لدعمك 💙</p>
+    <button id="show-ad">▶️ مشاهدة الإعلان</button>
+    <div id="status" aria-live="polite"></div>
+  </main>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    tg?.ready();
+    tg?.expand();
+    const button = document.getElementById('show-ad');
+    const status = document.getElementById('status');
+    const ad = window.Adsgram?.init({ blockId: 'int-63674' });
+    button.addEventListener('click', async () => {
+      if (!ad) { status.textContent = 'الإعلانات غير متاحة حاليًا.'; return; }
+      button.disabled = true;
+      status.textContent = 'جاري تجهيز الإعلان…';
+      try {
+        await ad.show();
+        status.textContent = 'شكرًا لدعمك 💙';
+      } catch (error) {
+        status.textContent = 'لم يتوفر إعلان الآن، حاول مرة أخرى لاحقًا.';
+        console.warn('AdsGram:', error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
