@@ -6,6 +6,7 @@
   <title>دعم البوت بالإعلانات</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <script src="https://libtl.com/sdk.js" data-zone="12431175" data-sdk="show_12431175"></script>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -17,6 +18,7 @@
     button { width: 100%; border: 0; border-radius: 13px; padding: 14px 18px; color: white; background: #1688f0; font-size: 17px; font-weight: 700; cursor: pointer; }
     button:disabled { opacity: .65; cursor: wait; }
     #status { min-height: 24px; margin-top: 16px; color: #93c5fd; font-size: 14px; }
+    #support-count { margin-top: 8px; color: #94a3b8; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -26,6 +28,7 @@
     <p>شاهد إعلانًا قصيرًا للمساعدة في استمرار البوت وتطويره. شكرًا لدعمك 💙</p>
     <button id="show-ad">▶️ مشاهدة الإعلان</button>
     <div id="status" aria-live="polite"></div>
+    <div id="support-count" aria-live="polite"></div>
   </main>
   <script>
     const tg = window.Telegram?.WebApp;
@@ -33,19 +36,59 @@
     tg?.expand();
     const button = document.getElementById('show-ad');
     const status = document.getElementById('status');
+    const supportCount = document.getElementById('support-count');
     const ad = window.Adsgram?.init({ blockId: 'int-63674' });
+
+    // Monetag Rewarded Interstitial (zone 12431175)
+    const MONETAG_ZONE = '12431175';
+    const monetagShow = () => window['show_' + MONETAG_ZONE];
+    const ymid = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : undefined;
+
+    function renderSupportCount() {
+      const n = Number(localStorage.getItem('speed_support_ads') || 0);
+      supportCount.textContent = n > 0 ? `دعمت البوت ${n} مرة 💙` : '';
+    }
+    renderSupportCount();
+
+    // Preload a Monetag ad so it opens fast when the button is tapped
+    try {
+      monetagShow()?.({ type: 'preload', ymid })?.catch(() => {});
+    } catch (e) { /* SDK not ready yet; the click handler retries */ }
+
+    async function showMonetagRewarded() {
+      const show = monetagShow();
+      if (typeof show !== 'function') throw new Error('Monetag SDK not loaded');
+      const result = await show({ type: 'end', ymid });
+      // Reward runs only after the ad finishes
+      const n = Number(localStorage.getItem('speed_support_ads') || 0) + 1;
+      localStorage.setItem('speed_support_ads', String(n));
+      renderSupportCount();
+      status.textContent = 'شكرًا لدعمك 💙';
+      return result;
+    }
+
+    async function showAdsgramFallback() {
+      if (!ad) throw new Error('AdsGram not available');
+      await ad.show();
+      status.textContent = 'شكرًا لدعمك 💙';
+    }
+
     button.addEventListener('click', async () => {
-      if (!ad) { status.textContent = 'الإعلانات غير متاحة حاليًا.'; return; }
       button.disabled = true;
       status.textContent = 'جاري تجهيز الإعلان…';
       try {
-        await ad.show();
-        status.textContent = 'شكرًا لدعمك 💙';
-      } catch (error) {
-        status.textContent = 'لم يتوفر إعلان الآن، حاول مرة أخرى لاحقًا.';
-        console.warn('AdsGram:', error);
+        await showMonetagRewarded();
+      } catch (monetagError) {
+        console.warn('Monetag:', monetagError);
+        try {
+          await showAdsgramFallback();
+        } catch (error) {
+          status.textContent = 'لم يتوفر إعلان الآن، حاول مرة أخرى لاحقًا.';
+          console.warn('AdsGram:', error);
+        }
       } finally {
         button.disabled = false;
+        try { monetagShow()?.({ type: 'preload', ymid })?.catch(() => {}); } catch (e) {}
       }
     });
   </script>
