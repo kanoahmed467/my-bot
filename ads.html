@@ -8,25 +8,40 @@
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <script src="https://libtl.com/sdk.js" data-zone="12431175" data-sdk="show_12431175"></script>
   <style>
-    :root { color-scheme: dark; }
+    :root { color-scheme: dark; --bg:#0b0e14; --card:#151a24; --line:#262f42; --amber:#f5a623; --amber2:#ff7847; --text:#f8fafc; --muted:#94a3b8; --blue:#93c5fd; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #0f172a; color: #f8fafc; font-family: Arial, sans-serif; }
-    .card { width: min(440px, 100%); padding: 28px 22px; text-align: center; border: 1px solid #334155; border-radius: 22px; background: #172235; box-shadow: 0 18px 50px #0005; }
-    .icon { font-size: 46px; margin-bottom: 8px; }
-    h1 { margin: 0 0 10px; font-size: 24px; }
-    p { color: #cbd5e1; line-height: 1.8; margin: 0 0 22px; }
-    button { width: 100%; border: 0; border-radius: 13px; padding: 14px 18px; color: white; background: #1688f0; font-size: 17px; font-weight: 700; cursor: pointer; }
-    button:disabled { opacity: .65; cursor: wait; }
-    #status { min-height: 24px; margin-top: 16px; color: #93c5fd; font-size: 14px; }
-    #support-count { margin-top: 8px; color: #94a3b8; font-size: 13px; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background:radial-gradient(900px 500px at 50% -10%, #2a1e3f 0%, var(--bg) 55%); color:var(--text); font-family:Arial, sans-serif; }
+    .card { width:min(440px,100%); padding:26px 22px 22px; text-align:center; border:1px solid var(--line); border-radius:24px; background:linear-gradient(180deg,#1a2130,#121722); box-shadow:0 24px 60px #0008; }
+    .icon { font-size:46px; margin-bottom:6px; }
+    h1 { margin:0 0 8px; font-size:24px; }
+    p { color:#cbd5e1; line-height:1.8; margin:0 0 18px; }
+    .balance { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; margin-bottom:12px; border:1px solid var(--line); border-radius:16px; background:#0f141f; }
+    .balance .label { color:var(--muted); font-size:13px; }
+    .balance .value { font-size:22px; font-weight:800; color:var(--amber); }
+    .reward-chip { display:inline-block; padding:6px 14px; margin-bottom:16px; border-radius:999px; background:linear-gradient(90deg,var(--amber),var(--amber2)); color:#1a1205; font-weight:800; font-size:14px; }
+    .progress { height:8px; border-radius:99px; background:#0f141f; border:1px solid var(--line); overflow:hidden; margin-bottom:16px; }
+    .progress > div { height:100%; width:0%; background:linear-gradient(90deg,var(--amber),var(--amber2)); transition:width .5s ease; }
+    button { width:100%; border:0; border-radius:14px; padding:15px 18px; color:#1a1205; background:linear-gradient(90deg,var(--amber),var(--amber2)); font-size:17px; font-weight:800; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    button.secondary { margin-top:10px; background:#1e293b; color:#fbbf24; border:1px solid #f5a62366; }
+    .note { margin-top:10px; color:var(--muted); font-size:12px; line-height:1.7; }
+    #status { min-height:24px; margin-top:16px; color:var(--blue); font-size:14px; }
+    #support-count { margin-top:6px; color:var(--muted); font-size:13px; }
+    .pop { animation:pop .45s ease; }
+    @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.12)} 100%{transform:scale(1)} }
   </style>
 </head>
 <body>
   <main class="card">
     <div class="icon">📺</div>
     <h1>دعم البوت بالإعلانات</h1>
-    <p>شاهد إعلانًا قصيرًا للمساعدة في استمرار البوت وتطويره. شكرًا لدعمك 💙</p>
-    <button id="show-ad">▶️ مشاهدة الإعلان</button>
+    <p>شاهد إعلانًا قصيرًا للمساعدة في استمرار البوت وتطويره، واكسب نقاط تفاعل في حسابك. شكرًا لدعمك 💙</p>
+    <div class="balance"><span class="label">🌟 نقاطك الحالية</span><span class="value" id="points-balance">…</span></div>
+    <div class="reward-chip">+5 نقاط لكل إعلان كامل</div>
+    <div class="progress"><div id="daily-progress"></div></div>
+    <button id="show-ad">▶️ مشاهدة الإعلان وكسب 5 نقاط</button>
+    <button id="show-popup" class="secondary">🎁 عرض خاص: افتح صفحة العرض واكسب 10 نقاط</button>
+    <div class="note">العرض الخاص بيفتح صفحة المعلن في المتصفح، وبعد ما ترجع هتتضاف نقاطك.</div>
     <div id="status" aria-live="polite"></div>
     <div id="support-count" aria-live="polite"></div>
   </main>
@@ -37,40 +52,90 @@
     const button = document.getElementById('show-ad');
     const status = document.getElementById('status');
     const supportCount = document.getElementById('support-count');
+    const balanceEl = document.getElementById('points-balance');
+    const progressEl = document.getElementById('daily-progress');
     const ad = window.Adsgram?.init({ blockId: 'int-63674' });
 
-    // Monetag Rewarded Interstitial (zone 12431175)
     const MONETAG_ZONE = '12431175';
+    const POPUP_ZONE = '12431175'; // نفس الزون بيخدم الفورماتين
+    const POINTS_PER_AD = 5;
+    const DAILY_CAP = 50;
+    const userId = tg?.initDataUnsafe?.user?.id;
+    const ymid = userId ? String(userId) : undefined;
     const monetagShow = () => window['show_' + MONETAG_ZONE];
-    const ymid = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : undefined;
 
-    function renderSupportCount() {
+    let apiBase = localStorage.getItem('speed_api_base') || '';
+    async function loadApiBase() {
+      try {
+        const r = await fetch('https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json?t=' + Date.now(), { cache: 'no-store' });
+        const cfg = await r.json();
+        if (cfg && cfg.api) { apiBase = String(cfg.api).replace(/\/$/, ''); localStorage.setItem('speed_api_base', apiBase); }
+      } catch (e) { /* keep cached base */ }
+      return apiBase;
+    }
+
+    function renderLocal() {
       const n = Number(localStorage.getItem('speed_support_ads') || 0);
       supportCount.textContent = n > 0 ? `دعمت البوت ${n} مرة 💙` : '';
     }
-    renderSupportCount();
+    function renderProgress(todayPoints) {
+      const pct = Math.max(0, Math.min(100, (Number(todayPoints || 0) / DAILY_CAP) * 100));
+      progressEl.style.width = pct + '%';
+    }
+    async function refreshBalance() {
+      if (!userId) { balanceEl.textContent = '—'; return; }
+      try {
+        await loadApiBase();
+        const r = await fetch(`${apiBase}/api/user/${userId}`);
+        const data = await r.json();
+        if (data && data.success) balanceEl.textContent = data.points;
+      } catch (e) { balanceEl.textContent = '—'; }
+    }
+    renderLocal();
+    refreshBalance();
 
-    // Preload a Monetag ad so it opens fast when the button is tapped
-    try {
-      monetagShow()?.({ type: 'preload', ymid })?.catch(() => {});
-    } catch (e) { /* SDK not ready yet; the click handler retries */ }
+    try { monetagShow()?.({ type: 'preload', ymid })?.catch(() => {}); } catch (e) {}
+
+    async function claimPoints(kind = 'interstitial') {
+      // Server verifies Telegram initData and adds the points; frontend never decides the balance.
+      await loadApiBase();
+      const r = await fetch(`${apiBase}/api/ads/reward`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ init_data: tg?.initData || '', kind })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.success) throw new Error(data.error || 'claim_failed');
+      balanceEl.textContent = data.points;
+      balanceEl.classList.remove('pop'); void balanceEl.offsetWidth; balanceEl.classList.add('pop');
+      renderProgress(data.today_points);
+      return data;
+    }
+
+    async function rewardAfterAd(kind = 'interstitial') {
+      const n = Number(localStorage.getItem('speed_support_ads') || 0) + 1;
+      localStorage.setItem('speed_support_ads', String(n));
+      renderLocal();
+      try {
+        const data = await claimPoints(kind);
+        status.textContent = `تمت إضافة ${data.added || POINTS_PER_AD} نقاط لحسابك 🌟`;
+      } catch (e) {
+        console.warn('Points claim:', e);
+        status.textContent = 'شكرًا لدعمك 💙 النقاط هتتزامن مع حسابك أول ما السيرفر يرد.';
+        localStorage.setItem('speed_pending_claim', '1');
+      }
+    }
 
     async function showMonetagRewarded() {
       const show = monetagShow();
       if (typeof show !== 'function') throw new Error('Monetag SDK not loaded');
-      const result = await show({ type: 'end', ymid });
-      // Reward runs only after the ad finishes
-      const n = Number(localStorage.getItem('speed_support_ads') || 0) + 1;
-      localStorage.setItem('speed_support_ads', String(n));
-      renderSupportCount();
-      status.textContent = 'شكرًا لدعمك 💙';
-      return result;
+      await show({ type: 'end', ymid });
+      await rewardAfterAd();
     }
-
     async function showAdsgramFallback() {
       if (!ad) throw new Error('AdsGram not available');
       await ad.show();
-      status.textContent = 'شكرًا لدعمك 💙';
+      await rewardAfterAd();
     }
 
     button.addEventListener('click', async () => {
@@ -80,9 +145,8 @@
         await showMonetagRewarded();
       } catch (monetagError) {
         console.warn('Monetag:', monetagError);
-        try {
-          await showAdsgramFallback();
-        } catch (error) {
+        try { await showAdsgramFallback(); }
+        catch (error) {
           status.textContent = 'لم يتوفر إعلان الآن، حاول مرة أخرى لاحقًا.';
           console.warn('AdsGram:', error);
         }
@@ -91,6 +155,32 @@
         try { monetagShow()?.({ type: 'preload', ymid })?.catch(() => {}); } catch (e) {}
       }
     });
+
+
+    const popupButton = document.getElementById('show-popup');
+    popupButton.addEventListener('click', async () => {
+      const showPopup = window['show_' + POPUP_ZONE];
+      if (typeof showPopup !== 'function') {
+        status.textContent = 'العرض الخاص مش جاهز دلوقتي، جرب الإعلان العادي.';
+        return;
+      }
+      popupButton.disabled = true;
+      status.textContent = 'جاري فتح العرض… بعد ما ترجع هتتضاف نقاطك.';
+      try {
+        await showPopup('pop');
+        await rewardAfterAd('popup');
+      } catch (e) {
+        console.warn('Rewarded Popup:', e);
+        status.textContent = 'لم يتوفر عرض الآن، حاول مرة أخرى لاحقًا.';
+      } finally {
+        popupButton.disabled = false;
+      }
+    });
+
+    // Retry a pending points claim from an earlier visit
+    if (localStorage.getItem('speed_pending_claim') === '1' && userId) {
+      claimPoints().then(() => localStorage.removeItem('speed_pending_claim')).catch(() => {});
+    }
   </script>
 </body>
 </html>
