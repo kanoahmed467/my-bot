@@ -455,9 +455,6 @@ main{overflow-x:clip}
             <a href="#" onclick="openProfile()" class="flex items-center gap-4 px-4 py-3 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white transition font-semibold">
                 <i class="fa-solid fa-bookmark text-lg w-5"></i> أعمالي المفضلة
             </a>
-            <a href="#" onclick="openVideoHub(); return false;" class="flex items-center gap-4 px-4 py-3 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white transition font-semibold">
-                <i class="fa-solid fa-circle-play text-lg w-5 text-red-500"></i> مشغل الفيديو (Stream)
-            </a>
             <a href="#" onclick="openCommunity(); return false;" class="comm-entry hidden flex items-center gap-4 px-4 py-3 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white transition font-semibold">
     <i class="fa-solid fa-comments text-lg w-5 text-rose-400"></i> المجتمع
 </a>
@@ -606,9 +603,6 @@ main{overflow-x:clip}
             <i class="fa-solid fa-magnifying-glass"></i><span>بحث</span>
         </a>
 
-        <a href="#" data-nav="video" onclick="openVideoHub(); setNav('video'); return false;" class="nav-item nav-video">
-            <i class="fa-solid fa-circle-play"></i><span>فيديو</span>
-        </a>
 
         <a href="#" data-nav="comm" onclick="openCommunity(); setNav('comm'); return false;" class="nav-item nav-comm comm-entry hidden">
             <i class="fa-solid fa-comments"></i><span>مجتمع</span>
@@ -637,9 +631,6 @@ main{overflow-x:clip}
         <div class="more-list">
             <button class="more-row" onclick="closeMore(); openMyList();">
                 <span class="ico"><i class="fa-solid fa-bookmark"></i></span><span class="lbl">قائمتي<small>المفضلة وما تقرؤه الآن</small></span><i class="fa-solid fa-chevron-left"></i>
-            </button>
-            <button class="more-row" onclick="closeMore(); openVideoHub();">
-                <span class="ico"><i class="fa-solid fa-circle-play"></i></span><span class="lbl">مشغل الفيديو<small>بث مباشر من القناة</small></span><i class="fa-solid fa-chevron-left"></i>
             </button>
             <button class="more-row comm-entry hidden" onclick="closeMore(); openCommunity();">
                 <span class="ico"><i class="fa-solid fa-comments"></i></span><span class="lbl">المجتمع<small>ناقش الفصول مع القرّاء</small></span><i class="fa-solid fa-chevron-left"></i>
@@ -1734,61 +1725,6 @@ function addViewAllButtons() {
     });
 }
 
-function openVideoHub() {
-    const modal = document.getElementById('video-modal');
-    modal.classList.remove('hidden');
-}
-
-function playFromInput() {
-    const msgId = document.getElementById('stream-msg-id').value.trim();
-    const chatId = document.getElementById('stream-chat-id').value.trim();
-    if (!msgId) {
-        alert("اكتب رقم رسالة الفيديو (Message ID) في القناة أولاً!");
-        return;
-    }
-    playTelegramVideo(msgId, `بث مباشر - حلقة #${msgId}`, chatId || null);
-}
-
-function playTelegramVideo(messageId, title = "عرض الفيديو", chatId = null) {
-    const modal = document.getElementById('video-modal');
-    const player = document.getElementById('speed-video-player');
-    const titleEl = document.getElementById('video-modal-title');
-    const statusEl = document.getElementById('video-stream-status');
-
-    titleEl.innerText = title;
-    const streamUrl = (chatId && String(chatId).trim() !== "")
-        ? `${API_BASE_URL}/api/stream/${String(chatId).trim()}/${messageId}`
-        : `${API_BASE_URL}/api/stream/${messageId}`;
-
-    statusEl.innerText = "جاري الاتصال بسيرفر البث المباشر...";
-    statusEl.className = "text-xs text-red-400 font-bold mt-2";
-
-    player.src = streamUrl;
-    modal.classList.remove('hidden');
-    player.load();
-    player.play().then(() => {
-        statusEl.innerText = "البث المباشر يعمل الآن (بدون تحميل)";
-        statusEl.className = "text-xs text-green-400 font-bold mt-2";
-    }).catch(() => {
-        statusEl.innerText = "▶️ اضغط على زر التشغيل في المشغل لبدء العرض";
-        statusEl.className = "text-xs text-yellow-400 font-bold mt-2";
-    });
-
-    player.onerror = () => {
-        statusEl.innerText = "تعذر تشغيل الفيديو! تأكد من رقم الرسالة (Message ID) ومن أن الفيديو بصيغة MP4.";
-        statusEl.className = "text-xs text-red-400 font-bold mt-2";
-    };
-}
-
-function closeVideoPlayer() {
-    const modal = document.getElementById('video-modal');
-    const player = document.getElementById('speed-video-player');
-    player.pause();
-    player.removeAttribute('src');
-    player.load();
-    modal.classList.add('hidden');
-}
-
 // شريط التصنيفات في الرئيسية
 async function buildHomeGenres() {
     const box = $el('home-genres');
@@ -1806,14 +1742,6 @@ async function buildHomeGenres() {
 }
 
         loadApp();
-
-        // لو الرابط فيه ?video=123 يفتح المشغل تلقائياً فور فتح الموقع
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('video')) {
-            setTimeout(() => {
-                playTelegramVideo(urlParams.get('video'), "مشاهدة الحلقة", urlParams.get('chat') || null);
-            }, 600);
-        }
 
 
 // ================= مجتمع سبيد مانجا المتكامل (عام + شات خاص + مراتب) =================
@@ -2403,35 +2331,7 @@ function openAdminPanel() {
 
     </script>
 
-<!-- شاشة مشغل الفيديو المباشر (Stream Hub) -->
-<div id="video-modal" class="fixed inset-0 z-[200] bg-black/95 hidden flex flex-col items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-4xl flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-            <i class="fa-solid fa-circle-play text-red-500 text-xl"></i>
-            <h3 id="video-modal-title" class="text-white font-bold text-base truncate">مشغل البث المباشر (Telegram Stream)</h3>
-        </div>
-        <button onclick="closeVideoPlayer()" class="text-gray-400 hover:text-white bg-white/10 w-10 h-10 rounded-full flex items-center justify-center">
-            <i class="fa-solid fa-xmark text-xl"></i>
-        </button>
-    </div>
 
-    <!-- شريط إدخال رقم رسالة الفيديو في القناة للتشغيل الفوري -->
-    <div class="w-full max-w-4xl bg-[#130d0f] border border-white/10 rounded-xl p-3 mb-3 flex flex-col sm:flex-row gap-2">
-        <input id="stream-msg-id" type="number" placeholder="رقم رسالة الفيديو في القناة (مثال: 105)"
-               class="flex-1 bg-[#1e1416] text-white text-sm rounded-lg px-3 py-2.5 border border-white/5 focus:outline-none focus:ring-1 focus:ring-red-500 font-semibold">
-        <input id="stream-chat-id" type="text" placeholder="آيدي القناة (اختياري، مثال: -1003756734193)"
-               class="sm:w-64 bg-[#1e1416] text-white text-sm rounded-lg px-3 py-2.5 border border-white/5 focus:outline-none focus:ring-1 focus:ring-red-500 font-semibold">
-        <button onclick="playFromInput()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-lg flex items-center justify-center gap-2 transition">
-            <i class="fa-solid fa-play"></i> تشغيل البث
-        </button>
-    </div>
-
-    <!-- المشغل الفعلي -->
-    <div class="w-full max-w-4xl aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
-        <video id="speed-video-player" class="w-full h-full" controls playsinline preload="metadata"></video>
-    </div>
-    <p id="video-stream-status" class="text-xs text-gray-400 font-bold mt-2"><i class="fa-solid fa-lightbulb ml-1"></i> ارفع أي فيديو MP4 في قناتك واكتب رقم رسالته بالأعلى ليعمل البث فوراً.</p>
-</div>
 
 <script>
 (function(){

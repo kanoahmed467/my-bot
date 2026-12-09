@@ -29,8 +29,8 @@
   .badge-status{font-size:11px;font-weight:800;padding:5px 11px;border-radius:4px;background:rgba(246,241,234,.06);border:1px solid var(--border);color:#e8ddd8;clip-path:var(--skew)}
   .badge-status.trusted{background:rgba(245,197,24,.14);border-color:rgba(245,197,24,.45);color:var(--gold)}
   .hero-stripes{height:8px;margin:0 0 16px;background:repeating-linear-gradient(115deg,var(--primary) 0 14px,transparent 14px 26px);opacity:.85}
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;background:var(--card);padding:6px;border-radius:8px;border:1px solid var(--border)}
-  .tabs button{padding:10px 6px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:6px;clip-path:var(--skew)}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;background:var(--card);padding:6px;border-radius:8px;border:1px solid var(--border)}
+  .tabs button{padding:10px 3px;font-size:12px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-weight:800;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:5px;clip-path:var(--skew)}
   .tabs button.on{background:linear-gradient(135deg,var(--primary-hot),var(--primary-deep));color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.45)}
   .tabs button:disabled{opacity:.35;pointer-events:none}
   .card-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:-7px 7px 0 rgba(225,29,46,.14)}
@@ -113,6 +113,22 @@
   .success-btns .ghost{background:var(--field);color:var(--paper);border:1px solid var(--border)}
   #toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%) translateY(80px);background:#1d1114;border:1px solid rgba(225,29,46,.45);color:var(--paper);padding:11px 18px;border-radius:8px;font-size:13px;font-weight:800;z-index:80;transition:.3s;opacity:0;pointer-events:none;max-width:88vw;text-align:center}
   #toast.show{transform:translateX(50%) translateY(0);opacity:1}
+  .back-btn{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--paper);font:inherit;font-size:13px;font-weight:800;cursor:pointer;clip-path:var(--skew)}
+  .back-btn i{color:var(--primary-hot)}
+  .ch-item{display:flex;align-items:center;gap:10px;background:var(--field);border:1px solid var(--border);border-radius:8px;padding:11px 12px;margin-bottom:8px}
+  .ch-num{font-family:'Bangers',sans-serif;font-size:19px;color:var(--primary-hot);min-width:44px;text-align:center;letter-spacing:1px}
+  .ch-inf{flex:1;min-width:0}
+  .ch-inf b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch-inf span{font-size:11px;color:var(--muted)}
+  .ch-act{display:flex;gap:6px}
+  .ch-act button{padding:8px 11px;border-radius:6px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--paper)}
+  .ch-act button.del{color:#ff6b6b;border-color:rgba(255,107,107,.4)}
+  .danger-card{border-color:rgba(255,107,107,.35);box-shadow:-7px 7px 0 rgba(255,107,107,.1)}
+  .danger-btn{width:100%;padding:13px;border-radius:8px;border:1px solid rgba(255,107,107,.5);background:rgba(255,107,107,.1);color:#ff6b6b;font:inherit;font-weight:900;font-size:14px;cursor:pointer}
+  .confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+  .confirm-btns button{padding:13px;border-radius:8px;border:0;font:inherit;font-weight:900;font-size:14px;cursor:pointer;clip-path:var(--skew)}
+  .confirm-btns .del{background:linear-gradient(135deg,#ff5a5a,#c81e1e);color:#fff}
+  .confirm-btns .ghost{background:var(--field);color:var(--paper);border:1px solid var(--border)}
   .sp-root{position:fixed;inset:0;z-index:100;background:var(--bg-base);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .4s}
   .sp-root.hide{opacity:0;pointer-events:none}
   .sp-logo{font-family:'Bangers',sans-serif;font-size:52px;letter-spacing:3px;color:var(--paper);-webkit-text-stroke:2px var(--primary);text-shadow:4px 4px 0 var(--primary-deep)}
@@ -131,6 +147,7 @@
 </div>
 
 <div class="top-head">
+  <button type="button" class="back-btn" onclick="goBack()"><i class="fa-solid fa-arrow-right"></i> رجوع</button>
   <h1><i class="fa-solid fa-feather-pointed"></i> استوديو المؤلفين</h1>
   <span id="trust-badge" class="badge-status hidden"></span>
 </div>
@@ -141,6 +158,7 @@
 <div class="tabs">
   <button id="tab-novel" class="on" type="button"><i class="fa-solid fa-book"></i> رواية جديدة</button>
   <button id="tab-chapter" type="button" disabled><i class="fa-solid fa-file-circle-plus"></i> فصل جديد</button>
+  <button id="tab-manage" type="button" disabled><i class="fa-solid fa-list-ol"></i> فصولي</button>
   <button id="tab-edit" type="button" disabled><i class="fa-solid fa-pen-to-square"></i> تعديل روايتي</button>
 </div>
 
@@ -246,6 +264,18 @@
   <div class="mile" id="mile-msg"></div>
 </div>
 
+<div id="manage-part" class="card-box hidden">
+  <div class="sec-title"><i class="fa-solid fa-list-ol"></i> فصول روايتي</div>
+  <div id="chapters-list"><p style="color:var(--muted);text-align:center;font-size:13px">جارٍ تحميل الفصول...</p></div>
+  <button type="button" class="sheet-close" onclick="loadChapters()">🔄 تحديث القائمة</button>
+</div>
+
+<div class="card-box danger-card hidden" id="danger-part">
+  <div class="sec-title" style="color:#ff6b6b"><i class="fa-solid fa-triangle-exclamation"></i> منطقة الخطر</div>
+  <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">حذف الرواية نهائي ولا يمكن التراجع عنه — ستختفي الرواية وكل فصولها من التطبيق والبوت.</p>
+  <button type="button" class="danger-btn" onclick="askDeleteNovel()">🗑️ حذف هذه الرواية نهائياً</button>
+</div>
+
 <div class="card-box" id="check-card">
   <div class="sec-title"><i class="fa-solid fa-list-check"></i> متطلبات الإرسال</div>
   <div class="check-list" id="check-list"></div>
@@ -288,6 +318,17 @@
   </div>
 </div>
 
+<div class="sheet-wrap" id="confirm-wrap">
+  <div class="sheet">
+    <h3 id="confirm-title">تأكيد</h3>
+    <div class="success-msg" id="confirm-msg" style="text-align:right"></div>
+    <div class="confirm-btns">
+      <button type="button" class="del" id="confirm-yes">نعم، احذف</button>
+      <button type="button" class="ghost" onclick="closeSheet('confirm-wrap')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -321,6 +362,8 @@ const headers = () => ({ "X-Telegram-Init-Data": MY_INIT_DATA });
 
 let mode = "novel", coverFile = null, coverPreviewUrl = "", slotsLeft = null, busy = false, isTrusted = false;
 let picked = new Set(), allGenresList = [], myNovelsList = [];
+let editingChapter = null; // {mangaId, number} عند تعديل فصل منشور
+function goBack() { if (history.length > 1) history.back(); else location.href = 'index.html'; }
 
 function getCombinedTitle() {
   const ar = $("title-ar").value.trim();
@@ -330,6 +373,11 @@ function getCombinedTitle() {
 
 function validate() {
   const e = {};
+  if (editingChapter) {
+    if (!$("chapter-title").value.trim()) e.chTitle = 1;
+    if ($("content").value.trim().length < 100) e.content = 1;
+    return e;
+  }
   if (mode === "novel" || mode === "edit") {
     if (getCombinedTitle().length < RULES.titleMin) e.title = 1;
     if (mode === "novel" && !coverFile) e.cover = 1;
@@ -357,6 +405,13 @@ function synopsisScore(s) {
 
 function renderChecklist(e) {
   const items = [];
+  if (editingChapter) {
+    items.push(["عنوان الفصل", !e.chTitle]);
+    items.push(["محتوى 100 حرف فأكثر", !e.content]);
+    $("check-list").innerHTML = items.map(([t, ok]) =>
+      `<div class="check-item ${ok ? "done" : ""}"><i class="fa-solid ${ok ? "fa-circle-check" : "fa-circle"}"></i>${esc(t)}</div>`).join("");
+    return;
+  }
   if (mode === "novel" || mode === "edit") {
     items.push(["اسم الرواية", !e.title]);
     if (mode === "novel") items.push(["غلاف الرواية", !e.cover]);
@@ -380,7 +435,7 @@ function render() {
   const words = cText ? cText.split(/\s+/).filter(Boolean).length : 0;
   const sLen = $("synopsis").value.trim().length;
 
-  $("content-msg").textContent = `${cLen} / ${RULES.contentMin} حرف`;
+  $("content-msg").textContent = `${cLen} / ${editingChapter ? 100 : RULES.contentMin} حرف`;
   $("content-msg").className = e.content ? "bad" : "good";
   $("words-msg").textContent = `📊 ${words} كلمة | 💾 محفوظ تلقائياً`;
   $("synopsis-msg").textContent = `${sLen} / ${RULES.synopsisMin}`;
@@ -411,7 +466,8 @@ function render() {
   $("banner").textContent = "⏳ لديك طلبات قيد المراجعة حالياً. انتظر مراجعة الإدارة أو احصل على رتبة (كاتب موثوق) للنشر الفوري.";
 
   if (!busy) {
-    if (mode === "edit") $("submit").textContent = "💾 حفظ تعديلات الرواية";
+    if (editingChapter) $("submit").textContent = "💾 حفظ تعديل الفصل";
+    else if (mode === "edit") $("submit").textContent = "💾 حفظ تعديلات الرواية";
     else $("submit").textContent = isTrusted ? "🚀 نشر فوري الآن (كاتب موثوق)" : "📩 إرسال للمراجعة";
   }
   $("submit").disabled = busy || Object.keys(e).length > 0;
@@ -496,6 +552,7 @@ function draftKey() {
   return null;
 }
 function saveDraft() {
+  if (editingChapter) return;
   const key = draftKey();
   if (!key) return;
   try {
@@ -548,6 +605,7 @@ function loadChapterDraft() {
 
 let _snapTimer = null, _lastSnapLen = 0;
 function maybeSnapshot() {
+  if (editingChapter) return;
   const len = $("content").value.length;
   if (Math.abs(len - _lastSnapLen) < 120) return;
   clearTimeout(_snapTimer);
@@ -636,6 +694,7 @@ $("goal-inp").addEventListener("input", () => { try { localStorage.setItem("sm_w
 $("novel-id").addEventListener("change", () => {
   if (mode === "edit") populateEditFields();
   if (mode === "chapter") loadChapterDraft();
+  if (mode === "manage" && !editingChapter) loadChapters();
   render();
 });
 
@@ -748,13 +807,19 @@ function populateEditFields() {
 
 function setMode(m) {
   mode = m;
+  if (m !== "manage") editingChapter = null;
   $("tab-novel").classList.toggle("on", m === "novel");
   $("tab-chapter").classList.toggle("on", m === "chapter");
+  $("tab-manage").classList.toggle("on", m === "manage");
   $("tab-edit").classList.toggle("on", m === "edit");
 
   $("select-novel-box").classList.toggle("hidden", m === "novel");
-  $("novel-part").classList.toggle("hidden", m === "chapter");
-  $("chapter-editor-part").classList.toggle("hidden", m === "edit");
+  $("novel-part").classList.toggle("hidden", m === "chapter" || m === "manage");
+  $("chapter-editor-part").classList.toggle("hidden", m === "edit" || (m === "manage" && !editingChapter));
+  $("manage-part").classList.toggle("hidden", m !== "manage" || !!editingChapter);
+  $("danger-part").classList.toggle("hidden", m !== "edit");
+  $("check-card").classList.toggle("hidden", m === "manage" && !editingChapter);
+  $("submit").classList.toggle("hidden", m === "manage" && !editingChapter);
   $("status-edit-wrap").classList.toggle("hidden", m !== "edit");
   $("chap-num-wrap").classList.toggle("hidden", m !== "chapter");
   $("chap-title-col").style.gridColumn = m === "chapter" ? "span 1" : "span 2";
@@ -775,12 +840,15 @@ function setMode(m) {
     buildGenres(allGenresList);
   } else if (m === "chapter") {
     loadChapterDraft();
+  } else if (m === "manage") {
+    if (!editingChapter) loadChapters();
   }
   render();
 }
 
 $("tab-novel").onclick = () => setMode("novel");
 $("tab-chapter").onclick = () => setMode("chapter");
+$("tab-manage").onclick = () => setMode("manage");
 $("tab-edit").onclick = () => setMode("edit");
 
 function applyWriterData(d) {
@@ -794,6 +862,7 @@ function applyWriterData(d) {
   myNovelsList = d.novels || [];
   $("novel-id").innerHTML = myNovelsList.map(n => `<option value="${n.id}">${esc(n.title)}${n.alt_titles ? ' | ' + esc(n.alt_titles) : ''}</option>`).join("");
   $("tab-chapter").disabled = myNovelsList.length === 0;
+  $("tab-manage").disabled = myNovelsList.length === 0;
   $("tab-edit").disabled = myNovelsList.length === 0;
 
   const b = $("trust-badge");
@@ -809,6 +878,118 @@ function applyWriterData(d) {
   }
   b.classList.remove("hidden");
   render();
+}
+
+/* ===== إدارة الفصول: قائمة/تعديل/حذف + حذف رواية ===== */
+let _confirmAction = null;
+function askConfirm(title, msg, action) {
+  $("confirm-title").textContent = title;
+  $("confirm-msg").innerHTML = msg;
+  _confirmAction = action;
+  $("confirm-wrap").classList.add("open");
+}
+$("confirm-yes").onclick = async () => {
+  closeSheet("confirm-wrap");
+  if (_confirmAction) { const a = _confirmAction; _confirmAction = null; await a(); }
+};
+
+async function loadChapters() {
+  const mid = $("novel-id").value;
+  const box = $("chapters-list");
+  if (!mid) { box.innerHTML = '<p style="color:var(--muted);text-align:center;font-size:13px">اختر روايتك أولاً</p>'; return; }
+  box.innerHTML = '<p style="color:var(--muted);text-align:center;font-size:13px">جارٍ تحميل الفصول...</p>';
+  try {
+    const r = await fetch(`${API}/api/author/chapters?uid=${encodeURIComponent(MY_UID)}&manga_id=${encodeURIComponent(mid)}`, { headers: headers() });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.success) throw new Error(d.error || "تعذر تحميل الفصول");
+    if (!d.chapters.length) {
+      box.innerHTML = '<p style="color:var(--muted);text-align:center;font-size:13px">لا توجد فصول منشورة بعد في هذه الرواية</p>';
+      return;
+    }
+    box.innerHTML = d.chapters.map(c => {
+      const words = Math.max(1, Math.round((c.chars || 0) / 6));
+      return `<div class="ch-item">
+        <div class="ch-num">${esc(c.number)}</div>
+        <div class="ch-inf"><b>${esc(c.title || ("الفصل " + c.number))}</b><span>≈ ${words} كلمة</span></div>
+        <div class="ch-act">
+          <button type="button" onclick="editChapter('${esc(c.number)}')">✏️ تعديل</button>
+          <button type="button" class="del" onclick="askDeleteChapter('${esc(c.number)}', '${esc((c.title || "").replace(/'/g, ""))}')">🗑️</button>
+        </div></div>`;
+    }).join("");
+  } catch (err) {
+    box.innerHTML = `<p style="color:var(--err);text-align:center;font-size:13px">${esc(err.message)}</p>`;
+  }
+}
+
+async function editChapter(num) {
+  const mid = $("novel-id").value;
+  try {
+    const r = await fetch(`${API}/api/author/chapter?uid=${encodeURIComponent(MY_UID)}&manga_id=${encodeURIComponent(mid)}&chapter=${encodeURIComponent(num)}`, { headers: headers() });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.success) throw new Error(d.error || "تعذر تحميل الفصل");
+    editingChapter = { mangaId: +mid, number: String(d.number) };
+    $("chapter-title").value = d.title || "";
+    $("content").value = d.content || "";
+    _lastSnapLen = (d.content || "").length;
+    $("chap-num-wrap").classList.remove("hidden");
+    $("chapter-num").value = d.number;
+    $("chapter-num").disabled = true;
+    $("chap-title-col").style.gridColumn = "span 1";
+    $("ch-label").textContent = `تعديل الفصل رقم ${d.number}`;
+    $("chapter-editor-part").classList.remove("hidden");
+    $("manage-part").classList.add("hidden");
+    $("check-card").classList.remove("hidden");
+    $("submit").classList.remove("hidden");
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    toast("عدّل الفصل ثم اضغط حفظ 💾");
+  } catch (err) {
+    tg.showAlert(err.message);
+  }
+}
+
+function exitChapterEdit() {
+  editingChapter = null;
+  $("chapter-num").disabled = false;
+  setMode("manage");
+}
+
+function askDeleteChapter(num, title) {
+  askConfirm("حذف فصل نهائياً", `سيتم حذف <b>الفصل ${esc(num)}${title ? " — " + esc(title) : ""}</b> نهائياً من الرواية، ولن يتمكن القراء من الوصول إليه. لا يمكن التراجع عن هذا الإجراء.`, async () => {
+    try {
+      const r = await fetch(`${API}/api/author/chapter/delete?uid=${encodeURIComponent(MY_UID)}`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ uid: +MY_UID, manga_id: +$("novel-id").value, chapter_number: String(num) })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.success) throw new Error(d.error || "تعذر حذف الفصل");
+      try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
+      toast(`تم حذف الفصل ${num} 🗑️`);
+      loadChapters();
+    } catch (err) { tg.showAlert(err.message); }
+  });
+}
+
+function askDeleteNovel() {
+  const nid = +$("novel-id").value;
+  const n = myNovelsList.find(x => Number(x.id) === nid);
+  const t = n ? n.title : "هذه الرواية";
+  askConfirm("حذف الرواية نهائياً", `سيتم حذف رواية <b>${esc(t)}</b> وكل فصولها نهائياً من التطبيق والبوت. لا يمكن التراجع عن هذا الإجراء إطلاقاً.`, async () => {
+    try {
+      const r = await fetch(`${API}/api/author/novel/delete?uid=${encodeURIComponent(MY_UID)}`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ uid: +MY_UID, manga_id: nid })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.success) throw new Error(d.error || "تعذر حذف الرواية");
+      try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
+      toast("تم حذف الرواية 🗑️");
+      await loadMine();
+      setMode("novel");
+    } catch (err) { tg.showAlert(err.message); }
+  });
 }
 
 async function resolveApi() {
@@ -858,6 +1039,30 @@ $("success-next").onclick = async () => {
 $("submit").onclick = async () => {
   if (Object.keys(validate()).length) return;
   busy = true; render(); $("submit").textContent = "⏳ جارٍ الحفظ والإرسال…";
+
+  if (editingChapter) {
+    try {
+      const r = await fetch(`${API}/api/author/chapter/edit?uid=${encodeURIComponent(MY_UID)}`, {
+        method: "POST",
+        headers: { ...headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uid: +MY_UID, manga_id: editingChapter.mangaId, chapter_number: editingChapter.number,
+          chapter_title: $("chapter-title").value.trim(), content: $("content").value.trim()
+        })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.success) throw new Error(d.error || "تعذر حفظ التعديل");
+      try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
+      busy = false;
+      toast("تم حفظ تعديل الفصل ✅");
+      exitChapterEdit();
+    } catch (err) {
+      try { tg.HapticFeedback.notificationOccurred("error"); } catch (_) {}
+      tg.showAlert(err.message);
+      busy = false; render();
+    }
+    return;
+  }
 
   try {
     let res;
