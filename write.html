@@ -3,81 +3,138 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0708">
 <title>استوديو الكتّاب | Speed Manga</title>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Lalezar&family=Bangers&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
-    --bg:#07090e;--card:#11151f;--field:#181e2c;--primary:#3b82f6;
-    --emerald:#10b981;--muted:#8b95a7;--err:#f87171;--ok:#4ade80;--border:rgba(255,255,255,.07)
+    --bg-base:#0a0708; --bg-soft:#120b0d; --card:#130d0f; --field:#1a1013;
+    --primary:#e11d2e; --primary-hot:#ff3b47; --primary-deep:#b9111f;
+    --paper:#f6f1ea; --muted:#a89a9d; --err:#ff6b6b; --ok:#4ade80;
+    --gold:#f5c518; --border:rgba(246,241,234,.09);
+    --skew:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{
-    margin:0;background:var(--bg);color:#fff;font-family:'Tajawal',sans-serif;
-    background-image:radial-gradient(circle at 50% 0%,rgba(59,130,246,.12),transparent 60%);
-    padding:16px 16px calc(36px + env(safe-area-inset-bottom));min-height:100vh
-  }
-  .top-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-  .top-head h1{font-size:21px;font-weight:900;margin:0;display:flex;align-items:center;gap:8px}
-  .badge-status{font-size:11px;font-weight:700;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:#cbd5e1}
-  .badge-status.trusted{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.4);color:#34d399}
-
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;background:var(--card);padding:6px;border-radius:16px;border:1px solid var(--border)}
-  .tabs button{padding:10px 6px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:6px}
-  .tabs button.on{background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;box-shadow:0 4px 15px rgba(59,130,246,.3)}
+  body{margin:0;background:var(--bg-base);color:var(--paper);font-family:'Tajawal',sans-serif;
+    background-image:radial-gradient(circle at 50% -10%,rgba(225,29,46,.16),transparent 55%),radial-gradient(rgba(246,241,234,.05) 1px,transparent 1.4px);
+    background-size:auto,18px 18px;
+    padding:16px 16px calc(36px + env(safe-area-inset-bottom));min-height:100vh}
+  body.focus-mode .top-head,body.focus-mode .tabs,body.focus-mode #novel-part,body.focus-mode #select-novel-box,body.focus-mode #check-card,body.focus-mode #submit,body.focus-mode #banner{display:none!important}
+  body.focus-mode #chapter-editor-part{border-color:rgba(225,29,46,.5)}
+  .top-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .top-head h1{font-family:'Lalezar',sans-serif;font-size:24px;font-weight:400;margin:0;display:flex;align-items:center;gap:9px;letter-spacing:.3px}
+  .top-head h1 i{color:var(--primary-hot)}
+  .badge-status{font-size:11px;font-weight:800;padding:5px 11px;border-radius:4px;background:rgba(246,241,234,.06);border:1px solid var(--border);color:#e8ddd8;clip-path:var(--skew)}
+  .badge-status.trusted{background:rgba(245,197,24,.14);border-color:rgba(245,197,24,.45);color:var(--gold)}
+  .hero-stripes{height:8px;margin:0 0 16px;background:repeating-linear-gradient(115deg,var(--primary) 0 14px,transparent 14px 26px);opacity:.85}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;background:var(--card);padding:6px;border-radius:8px;border:1px solid var(--border)}
+  .tabs button{padding:10px 6px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:6px;clip-path:var(--skew)}
+  .tabs button.on{background:linear-gradient(135deg,var(--primary-hot),var(--primary-deep));color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.45)}
   .tabs button:disabled{opacity:.35;pointer-events:none}
-
-  .card-box{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-  .sec-title{font-size:15px;font-weight:900;color:#60a5fa;margin:0 0 12px;display:flex;align-items:center;gap:8px}
-  label{display:block;margin:14px 0 6px;font-weight:700;font-size:13px;color:#e2e8f0}
+  .card-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:-7px 7px 0 rgba(225,29,46,.14)}
+  .sec-title{font-family:'Lalezar',sans-serif;font-size:17px;font-weight:400;color:var(--paper);margin:0 0 12px;display:flex;align-items:center;gap:9px}
+  .sec-title::before{content:"";width:7px;height:20px;background:var(--primary);transform:skewX(-18deg);flex:none}
+  label{display:block;margin:14px 0 6px;font-weight:800;font-size:13px;color:#efe6e0}
   label span.opt{font-size:11px;color:var(--muted);font-weight:500}
-  input[type=text],input[type=number],textarea,select{
-    width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);
-    background:var(--field);color:#fff;font:inherit;font-size:14px;transition:.2s;outline:none
-  }
-  input:focus,textarea:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+  input[type=text],input[type=number],textarea,select{width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--border);background:var(--field);color:var(--paper);font:inherit;font-size:14px;transition:.2s;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(225,29,46,.16)}
   textarea{min-height:100px;resize:vertical}
-  #content{min-height:290px;line-height:2;font-size:15px}
-
+  #content{min-height:300px;line-height:2;font-size:16px}
   .dual-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   @media(max-width:480px){.dual-grid{grid-template-columns:1fr}}
-
-  .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
-  .good{color:var(--ok);font-weight:700} .bad{color:var(--err);font-weight:700}
-
+  .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:6px;gap:8px;flex-wrap:wrap}
+  .good{color:var(--ok);font-weight:800} .bad{color:var(--err);font-weight:800}
   .chips{display:flex;flex-wrap:wrap;gap:7px}
-  .chip{padding:7px 13px;border-radius:999px;background:var(--field);color:#cbd5e1;font-size:12px;font-weight:700;border:1px solid var(--border);cursor:pointer;transition:.15s}
-  .chip.on{background:rgba(59,130,246,.2);color:#60a5fa;border-color:#3b82f6}
-
+  .chip{padding:7px 13px;border-radius:5px;background:var(--field);color:#e8ddd8;font-size:12px;font-weight:800;border:1px solid var(--border);cursor:pointer;transition:.15s;clip-path:var(--skew)}
+  .chip.on{background:linear-gradient(135deg,var(--primary-hot),var(--primary-deep));color:#fff;border-color:transparent}
   .custom-genre-row{display:flex;gap:8px;margin-top:10px}
   .custom-genre-row input{flex:1;padding:9px 12px;font-size:13px}
-  .custom-genre-row button{padding:0 16px;border:0;border-radius:10px;background:#1e293b;color:#60a5fa;font:inherit;font-size:12px;font-weight:800;border:1px solid rgba(59,130,246,.3);cursor:pointer;white-space:nowrap}
-
-  #cover-row{display:flex;gap:14px;align-items:center;background:var(--field);padding:12px;border-radius:14px;border:1px dashed rgba(255,255,255,.15)}
-  #cover-preview{width:82px;height:116px;border-radius:10px;background:#0d1017 center/cover;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:22px;border:1px solid var(--border)}
-  .file-btn{display:inline-block;padding:8px 14px;background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.35);border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:6px}
-
+  .custom-genre-row button{padding:0 16px;border:0;border-radius:6px;background:rgba(225,29,46,.14);color:var(--primary-hot);font:inherit;font-size:12px;font-weight:800;border:1px solid rgba(225,29,46,.35);cursor:pointer;white-space:nowrap}
+  #cover-row{display:flex;gap:14px;align-items:center;background:var(--field);padding:12px;border-radius:10px;border:1px dashed rgba(246,241,234,.18)}
+  #cover-row.dragover{border-color:var(--primary);background:rgba(225,29,46,.08)}
+  #cover-preview{width:82px;height:116px;border-radius:7px;background:#0d090b center/cover;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:22px;border:1px solid var(--border);box-shadow:-6px 6px 0 var(--primary)}
+  .file-btn{display:inline-block;padding:8px 14px;background:rgba(225,29,46,.14);color:var(--primary-hot);border:1px solid rgba(225,29,46,.35);border-radius:6px;font-size:12px;font-weight:800;cursor:pointer;margin-bottom:6px;clip-path:var(--skew)}
   .toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-  .tool-btn{padding:6px 11px;border-radius:8px;background:var(--field);border:1px solid var(--border);color:#cbd5e1;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+  .tool-btn{padding:6px 11px;border-radius:6px;background:var(--field);border:1px solid var(--border);color:#e8ddd8;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
   .tool-btn:active{transform:scale(.95)}
-
-  #banner{display:none;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);color:var(--err);font-size:13px;font-weight:700}
-  #submit{
-    width:100%;margin-top:10px;padding:15px;border:0;border-radius:14px;
-    background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font:inherit;font-weight:900;font-size:16px;
-    box-shadow:0 8px 25px rgba(37,99,235,.35);cursor:pointer;transition:.2s
-  }
+  .tool-btn.hot{color:var(--primary-hot);border-color:rgba(225,29,46,.4)}
+  .tool-btn.gold{color:var(--gold);border-color:rgba(245,197,24,.4)}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .stat{background:var(--field);border:1px solid var(--border);border-radius:8px;padding:9px 4px;text-align:center}
+  .stat b{display:block;font-family:'Bangers',sans-serif;font-size:19px;color:var(--primary-hot);letter-spacing:1px}
+  .stat span{font-size:10px;color:var(--muted);font-weight:700}
+  .goal-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .goal-row label{margin:0;white-space:nowrap;font-size:12px}
+  .goal-row input{width:86px;padding:7px 9px;font-size:13px}
+  .goal-bar{flex:1;height:9px;background:rgba(246,241,234,.08);border-radius:99px;overflow:hidden}
+  .goal-fill{height:100%;background:linear-gradient(90deg,var(--primary-deep),var(--primary-hot));border-radius:99px;transition:width .4s}
+  .mile{font-size:11px;color:var(--gold);font-weight:800;min-height:15px;margin-top:6px}
+  .check-list{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .check-item{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted);background:var(--field);border:1px solid var(--border);border-radius:7px;padding:8px 10px}
+  .check-item i{width:16px;text-align:center}
+  .check-item.done{color:var(--ok);border-color:rgba(74,222,128,.35)}
+  .syn-meter{height:7px;background:rgba(246,241,234,.08);border-radius:99px;overflow:hidden;margin-top:6px}
+  .syn-fill{height:100%;background:linear-gradient(90deg,#8a6d1f,var(--gold));transition:width .4s}
+  #banner{display:none;margin:0 0 14px;padding:12px 14px;border-radius:8px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3);color:var(--err);font-size:13px;font-weight:700}
+  #submit{width:100%;margin-top:4px;padding:15px;border:0;border-radius:8px;background:linear-gradient(135deg,var(--primary-hot),var(--primary-deep));color:#fff;font:inherit;font-weight:900;font-size:16px;box-shadow:0 6px 0 rgba(0,0,0,.5);cursor:pointer;transition:.2s;clip-path:var(--skew)}
   #submit:disabled{opacity:.35;box-shadow:none;cursor:not-allowed}
   .hidden{display:none!important}
+  .sheet-wrap{position:fixed;inset:0;background:rgba(5,3,4,.72);z-index:60;display:none;align-items:flex-end}
+  .sheet-wrap.open{display:flex}
+  .sheet{width:100%;max-height:88vh;overflow-y:auto;background:#150c0f;border-top:2px solid var(--primary);border-radius:16px 16px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+  .sheet h3{font-family:'Lalezar',sans-serif;font-weight:400;margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:9px}
+  .sheet h3::before{content:"";width:7px;height:20px;background:var(--primary);transform:skewX(-18deg)}
+  .sheet-tabs{display:flex;gap:8px;margin-bottom:12px}
+  .sheet-tabs button{flex:1;padding:9px;border-radius:6px;border:1px solid var(--border);background:var(--field);color:var(--muted);font:inherit;font-size:13px;font-weight:800;cursor:pointer;clip-path:var(--skew)}
+  .sheet-tabs button.on{background:linear-gradient(135deg,var(--primary-hot),var(--primary-deep));color:#fff;border-color:transparent}
+  .pv-card{display:flex;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px}
+  .pv-cover{width:96px;height:136px;border-radius:7px;background:#0d090b center/cover;flex:none;box-shadow:-7px 7px 0 var(--primary);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:26px}
+  .pv-title{font-family:'Lalezar',sans-serif;font-size:19px;margin:0 0 4px}
+  .pv-alt{font-size:12px;color:var(--muted);direction:ltr;text-align:right}
+  .pv-genres{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+  .pv-genres span{font-size:10.5px;font-weight:800;background:rgba(225,29,46,.14);color:var(--primary-hot);padding:3px 9px;border-radius:4px;clip-path:var(--skew)}
+  .pv-syn{font-size:13px;line-height:1.8;color:#e8ddd8}
+  .pv-chapter{background:#f6f1ea;color:#241a12;border-radius:10px;padding:20px 18px;font-size:16px;line-height:2.05}
+  .pv-chapter.dark{background:#17100f;color:#efe6e0}
+  .pv-chapter h4{text-align:center;margin:0 0 14px;font-size:18px}
+  .pv-chapter p{margin:0 0 14px;text-align:justify}
+  .snap-item{display:flex;align-items:center;gap:10px;background:var(--field);border:1px solid var(--border);border-radius:8px;padding:11px 12px;margin-bottom:8px}
+  .snap-item .inf{flex:1;font-size:12px;color:var(--muted)}
+  .snap-item .inf b{display:block;color:var(--paper);font-size:13px}
+  .snap-item button{padding:7px 13px;border-radius:6px;border:1px solid rgba(225,29,46,.4);background:rgba(225,29,46,.12);color:var(--primary-hot);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .sheet-close{width:100%;margin-top:12px;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--field);color:var(--paper);font:inherit;font-weight:800;cursor:pointer}
+  .success-ic{font-size:52px;text-align:center;color:var(--gold);margin:8px 0}
+  .success-msg{text-align:center;font-size:15px;font-weight:700;line-height:1.9;margin-bottom:14px}
+  .success-btns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .success-btns button{padding:13px;border-radius:8px;border:0;font:inherit;font-weight:900;font-size:14px;cursor:pointer;clip-path:var(--skew)}
+  .success-btns .primary{background:linear-gradient(135deg,var(--primary-hot),var(--primary-deep));color:#fff}
+  .success-btns .ghost{background:var(--field);color:var(--paper);border:1px solid var(--border)}
+  #toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%) translateY(80px);background:#1d1114;border:1px solid rgba(225,29,46,.45);color:var(--paper);padding:11px 18px;border-radius:8px;font-size:13px;font-weight:800;z-index:80;transition:.3s;opacity:0;pointer-events:none;max-width:88vw;text-align:center}
+  #toast.show{transform:translateX(50%) translateY(0);opacity:1}
+  .sp-root{position:fixed;inset:0;z-index:100;background:var(--bg-base);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .4s}
+  .sp-root.hide{opacity:0;pointer-events:none}
+  .sp-logo{font-family:'Bangers',sans-serif;font-size:52px;letter-spacing:3px;color:var(--paper);-webkit-text-stroke:2px var(--primary);text-shadow:4px 4px 0 var(--primary-deep)}
+  .sp-sub{color:var(--muted);font-weight:700;font-size:13px}
+  .sp-bar{width:170px;height:9px;background:rgba(246,241,234,.08);transform:skewX(-18deg);overflow:hidden}
+  .sp-fill{height:100%;width:40%;background:var(--primary);animation:spmove 1s infinite alternate}
+  @keyframes spmove{from{transform:translateX(120%)}to{transform:translateX(-220%)}}
 </style>
 </head>
 <body>
 
+<div class="sp-root" id="splash">
+  <div class="sp-logo">SPEED MANGA</div>
+  <div class="sp-sub">استوديو المؤلفين ✍️</div>
+  <div class="sp-bar"><div class="sp-fill"></div></div>
+</div>
+
 <div class="top-head">
-  <h1><i class="fa-solid fa-feather-pointed" style="color:#3b82f6"></i> استوديو المؤلفين</h1>
+  <h1><i class="fa-solid fa-feather-pointed"></i> استوديو المؤلفين</h1>
   <span id="trust-badge" class="badge-status hidden"></span>
 </div>
+<div class="hero-stripes"></div>
 
 <div id="banner"></div>
 
@@ -87,13 +144,11 @@
   <button id="tab-edit" type="button" disabled><i class="fa-solid fa-pen-to-square"></i> تعديل روايتي</button>
 </div>
 
-<!-- اختيار الرواية (يظهر في وضع فصل جديد أو تعديل روايتي) -->
 <div id="select-novel-box" class="card-box hidden">
   <div class="sec-title"><i class="fa-solid fa-bookmark"></i> اختر روايتك</div>
   <select id="novel-id"></select>
 </div>
 
-<!-- بيانات الرواية (تظهر في وضع رواية جديدة أو تعديل روايتي) -->
 <div id="novel-part" class="card-box">
   <div class="sec-title"><i class="fa-solid fa-sparkles"></i> تفاصيل الرواية الأساسية</div>
   <p style="font-size:12px;color:var(--muted);margin:0 0 10px">💡 يمكنك كتابة الاسم بالعربي فقط أو بالإنجليزي فقط أو الاثنين معاً (واحد منهما على الأقل).</p>
@@ -124,7 +179,7 @@
     <div style="flex:1">
       <label for="cover" class="file-btn"><i class="fa-solid fa-cloud-arrow-up"></i> اختر صورة الغلاف</label>
       <input id="cover" type="file" accept="image/jpeg,image/png,image/webp" style="display:none">
-      <div class="meta"><span id="cover-msg">JPG / PNG / WEBP — حتى 3MB</span></div>
+      <div class="meta"><span id="cover-msg">JPG / PNG / WEBP — اسحب الصورة أو الصقها، وهنظبط حجمها تلقائياً</span></div>
     </div>
   </div>
 
@@ -137,12 +192,12 @@
 
   <label>قصة الرواية (الملخص)</label>
   <textarea id="synopsis" placeholder="اكتب نبذة مشوقة عن عالم الرواية وأحداثها بدون حرق..."></textarea>
-  <div class="meta"><span>الحد الأدنى 50 حرف</span><span id="synopsis-msg">0 / 50</span></div>
+  <div class="syn-meter"><div class="syn-fill" id="syn-fill" style="width:0%"></div></div>
+  <div class="meta"><span id="syn-hint">الحد الأدنى 50 حرف</span><span id="synopsis-msg">0 / 50</span></div>
 </div>
 
-<!-- قسم كتابة الفصل (يظهر في رواية جديدة أو فصل جديد) -->
 <div id="chapter-editor-part" class="card-box">
-  <div class="sec-title"><i class="fa-solid fa-pen-Fancy"></i> محرر الفصل</div>
+  <div class="sec-title"><i class="fa-solid fa-pen-nib"></i> محرر الفصل</div>
 
   <div class="dual-grid">
     <div id="chap-num-wrap" class="hidden">
@@ -159,23 +214,88 @@
   <div class="toolbar">
     <button type="button" class="tool-btn" onclick="insertSep('══════════════════')"><i class="fa-solid fa-minus"></i> فاصل مشهد</button>
     <button type="button" class="tool-btn" onclick="insertSep('***')"><i class="fa-solid fa-asterisk"></i> نجوم</button>
-    <button type="button" class="tool-btn" onclick="formatParagraphs()"><i class="fa-solid fa-wand-magic-sparkles"></i> تنسيق الفقرات تلقائياً</button>
-    <button type="button" class="tool-btn" onclick="clearDraft()" style="margin-right:auto;color:#f87171"><i class="fa-solid fa-trash"></i> مسح المسودة</button>
+    <button type="button" class="tool-btn" onclick="wrapSelection('«','»')"><i class="fa-solid fa-quote-right"></i> حوار</button>
+    <button type="button" class="tool-btn" onclick="wrapSelection('(',')')"><i class="fa-solid fa-comment-dots"></i> فكرة/همس</button>
+    <button type="button" class="tool-btn" onclick="formatParagraphs()"><i class="fa-solid fa-wand-magic-sparkles"></i> تنسيق الفقرات</button>
+    <button type="button" class="tool-btn" onclick="polishText()"><i class="fa-solid fa-spell-check"></i> تلميع الترقيم</button>
+    <button type="button" class="tool-btn" onclick="splitLongParas()"><i class="fa-solid fa-scissors"></i> تقسيم الفقرات الطويلة</button>
+    <button type="button" class="tool-btn hot" onclick="openPreview()"><i class="fa-solid fa-eye"></i> معاينة القارئ</button>
+    <button type="button" class="tool-btn gold" onclick="openSnaps()"><i class="fa-solid fa-clock-rotate-left"></i> النسخ السابقة</button>
+    <button type="button" class="tool-btn" onclick="toggleFocus()" id="focus-btn"><i class="fa-solid fa-expand"></i> وضع التركيز</button>
+    <button type="button" class="tool-btn" onclick="cycleFont()"><i class="fa-solid fa-text-height"></i> حجم الخط</button>
+    <button type="button" class="tool-btn" onclick="clearDraft()" style="margin-right:auto;color:#ff6b6b"><i class="fa-solid fa-trash"></i> مسح المسودة</button>
   </div>
   <textarea id="content" placeholder="ابدأ بكتابة أحداث الفصل هنا... (يتم حفظ مسودتك تلقائياً أثناء الكتابة)"></textarea>
   <div class="meta">
     <span id="words-msg">0 كلمة | 💾 محفوظ تلقائياً</span>
     <span id="content-msg">0 / 500 حرف</span>
   </div>
+
+  <div class="stats-grid">
+    <div class="stat"><b id="st-words">0</b><span>كلمة</span></div>
+    <div class="stat"><b id="st-paras">0</b><span>فقرة</span></div>
+    <div class="stat"><b id="st-read">0د</b><span>وقت القراءة</span></div>
+    <div class="stat"><b id="st-dialogue">0%</b><span>نسبة الحوار</span></div>
+  </div>
+  <div class="goal-row">
+    <label for="goal-inp">🎯 هدف الفصل (كلمة)</label>
+    <input id="goal-inp" type="number" min="100" step="50" value="1000">
+    <div class="goal-bar"><div class="goal-fill" id="goal-fill" style="width:0%"></div></div>
+    <span id="goal-pct" style="font-size:12px;font-weight:800;color:var(--gold)">0%</span>
+  </div>
+  <div class="mile" id="mile-msg"></div>
+</div>
+
+<div class="card-box" id="check-card">
+  <div class="sec-title"><i class="fa-solid fa-list-check"></i> متطلبات الإرسال</div>
+  <div class="check-list" id="check-list"></div>
 </div>
 
 <button id="submit" type="button" disabled>إرسال للمراجعة</button>
 
+<div class="sheet-wrap" id="preview-wrap">
+  <div class="sheet">
+    <h3>معاينة كما سيراها القارئ</h3>
+    <div class="sheet-tabs">
+      <button type="button" id="pv-tab-card" class="on" onclick="pvTab('card')">بطاقة الرواية</button>
+      <button type="button" id="pv-tab-chapter" onclick="pvTab('chapter')">الفصل</button>
+    </div>
+    <div id="pv-card-box"></div>
+    <div id="pv-chapter-box" class="hidden">
+      <div class="toolbar"><button type="button" class="tool-btn" onclick="togglePvDark()">🌙/☀️ وضع القراءة</button></div>
+      <div class="pv-chapter" id="pv-chapter"></div>
+    </div>
+    <button type="button" class="sheet-close" onclick="closeSheet('preview-wrap')">إغلاق</button>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="snaps-wrap">
+  <div class="sheet">
+    <h3>النسخ السابقة من مسودتك</h3>
+    <div id="snaps-list"></div>
+    <button type="button" class="sheet-close" onclick="closeSheet('snaps-wrap')">إغلاق</button>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="success-wrap">
+  <div class="sheet">
+    <div class="success-ic"><i class="fa-solid fa-crown"></i></div>
+    <div class="success-msg" id="success-msg"></div>
+    <div class="success-btns">
+      <button type="button" class="primary" id="success-next">✍️ اكتب فصلاً آخر</button>
+      <button type="button" class="ghost" onclick="history.back()">العودة</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
 <script>
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
 try { tg.BackButton.show(); tg.BackButton.onClick(() => history.back()); } catch (e) {}
+try { tg.setHeaderColor("#0a0708"); tg.setBackgroundColor("#0a0708"); } catch (e) {}
 
-const API = "https://apispeedmanga.hidenplay.net";
+let API = "https://apispeedmanga.hidenplay.net";
 const RULES = {
   titleMin: 2, synopsisMin: 50, contentMin: 500,
   coverMax: 3 * 1024 * 1024,
@@ -185,8 +305,9 @@ const RULES = {
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let _toastT = null;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(_toastT); _toastT = setTimeout(() => t.classList.remove("show"), 2600); }
 
-// 🔥 جلب الآيدي وبيانات التوثيق من كل الأماكن الممكنة حتى لو تليجرام مسحها عند فتح write.html
 const urlParams = new URLSearchParams(location.search);
 const MY_UID = tg.initDataUnsafe?.user?.id || urlParams.get("uid") || localStorage.getItem("sm_uid") || "";
 const MY_NAME = tg.initDataUnsafe?.user?.first_name || localStorage.getItem("sm_uname") || "مؤلف";
@@ -198,7 +319,7 @@ if (MY_UID) {
 
 const headers = () => ({ "X-Telegram-Init-Data": MY_INIT_DATA });
 
-let mode = "novel", coverFile = null, slotsLeft = null, busy = false, isTrusted = false;
+let mode = "novel", coverFile = null, coverPreviewUrl = "", slotsLeft = null, busy = false, isTrusted = false;
 let picked = new Set(), allGenresList = [], myNovelsList = [];
 
 function getCombinedTitle() {
@@ -225,11 +346,38 @@ function validate() {
   return e;
 }
 
+function synopsisScore(s) {
+  const t = s.trim();
+  let sc = Math.min(60, t.length / 5);
+  if (/[؟?]/.test(t)) sc += 15;
+  if (/(لكن|فجأة|سر|مصير|انتقام|قوة|عالم|موت|حب|خطر|مغامرة|حرب|وحش|بطل)/.test(t)) sc += 15;
+  if (t.split(/\s+/).filter(Boolean).length >= 25) sc += 10;
+  return Math.min(100, Math.round(sc));
+}
+
+function renderChecklist(e) {
+  const items = [];
+  if (mode === "novel" || mode === "edit") {
+    items.push(["اسم الرواية", !e.title]);
+    if (mode === "novel") items.push(["غلاف الرواية", !e.cover]);
+    items.push(["تصنيف واحد على الأقل", !e.genre]);
+    items.push(["ملخص 50 حرف فأكثر", !e.synopsis]);
+  }
+  if (mode === "chapter" || mode === "edit") items.push(["اختيار روايتك", !e.novel]);
+  if (mode === "novel" || mode === "chapter") {
+    items.push(["عنوان الفصل", !e.chTitle]);
+    items.push(["محتوى 500 حرف فأكثر", !e.content]);
+  }
+  if (e.limit) items.push(["مكان متاح للمراجعة", false]);
+  $("check-list").innerHTML = items.map(([t, ok]) =>
+    `<div class="check-item ${ok ? "done" : ""}"><i class="fa-solid ${ok ? "fa-circle-check" : "fa-circle"}"></i>${esc(t)}</div>`).join("");
+}
+
 function render() {
   const e = validate();
   const cText = $("content").value.trim();
   const cLen = cText.length;
-  const words = cText ? cText.split(/\s+/).length : 0;
+  const words = cText ? cText.split(/\s+/).filter(Boolean).length : 0;
   const sLen = $("synopsis").value.trim().length;
 
   $("content-msg").textContent = `${cLen} / ${RULES.contentMin} حرف`;
@@ -237,6 +385,27 @@ function render() {
   $("words-msg").textContent = `📊 ${words} كلمة | 💾 محفوظ تلقائياً`;
   $("synopsis-msg").textContent = `${sLen} / ${RULES.synopsisMin}`;
   $("synopsis-msg").className = e.synopsis ? "bad" : "good";
+  const sc = synopsisScore($("synopsis").value);
+  $("syn-fill").style.width = sc + "%";
+  $("syn-hint").textContent = sc >= 80 ? "🔥 ملخص قوي ومشوّق" : sc >= 50 ? "👍 ملخص جيد — جرّب تضيف سؤالاً مشوّقاً" : "الحد الأدنى 50 حرف — الملخص الأطول يجذب قراء أكثر";
+
+  const paras = cText ? cText.split(/\n\s*\n/).filter(p => p.trim()).length : 0;
+  const readMin = Math.max(1, Math.ceil(words / 180));
+  const dlgChars = (cText.match(/«[^»]*»|"[^"]*"/g) || []).join("").length;
+  const dlgPct = cLen ? Math.round(dlgChars / cLen * 100) : 0;
+  $("st-words").textContent = words;
+  $("st-paras").textContent = paras;
+  $("st-read").textContent = words ? readMin + "د" : "0د";
+  $("st-dialogue").textContent = dlgPct + "%";
+  const goal = Math.max(100, +$("goal-inp").value || 1000);
+  const gp = Math.min(100, Math.round(words / goal * 100));
+  $("goal-fill").style.width = gp + "%";
+  $("goal-pct").textContent = gp + "%";
+  $("mile-msg").textContent =
+    words >= 3000 ? "👑 فصل ملحمي! أكثر من 3000 كلمة" :
+    words >= 2000 ? "🔥 2000 كلمة! فصل دسم يستحق التصفيق" :
+    words >= 1000 ? "⭐ 1000 كلمة — وصلت لهدف الكتّاب المحترفين" :
+    words >= 500 ? "✨ 500 كلمة — بداية قوية، كمّل" : "";
 
   $("banner").style.display = e.limit ? "block" : "none";
   $("banner").textContent = "⏳ لديك طلبات قيد المراجعة حالياً. انتظر مراجعة الإدارة أو احصل على رتبة (كاتب موثوق) للنشر الفوري.";
@@ -246,7 +415,9 @@ function render() {
     else $("submit").textContent = isTrusted ? "🚀 نشر فوري الآن (كاتب موثوق)" : "📩 إرسال للمراجعة";
   }
   $("submit").disabled = busy || Object.keys(e).length > 0;
+  renderChecklist(e);
   saveDraft();
+  maybeSnapshot();
 }
 
 function insertSep(sep) {
@@ -258,27 +429,92 @@ function insertSep(sep) {
   render();
 }
 
+function wrapSelection(open, close) {
+  const ta = $("content");
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  const sel = ta.value.slice(start, end) || "نص";
+  ta.value = ta.value.slice(0, start) + open + sel + close + ta.value.slice(end);
+  ta.focus();
+  ta.setSelectionRange(start + open.length, start + open.length + sel.length);
+  render();
+}
+
 function formatParagraphs() {
   const ta = $("content");
   ta.value = ta.value.split(/\n+/).map(l => l.trim()).filter(Boolean).join("\n\n");
   render();
+  toast("تم تنسيق الفقرات ✨");
 }
 
+function polishText() {
+  const ta = $("content");
+  let t = ta.value;
+  t = t.replace(/[ \t]+/g, " ");
+  t = t.replace(/([؟!])\1+/g, "$1");
+  t = t.replace(/,{2,}/g, "،").replace(/،{2,}/g, "،").replace(/\.{4,}/g, "...");
+  t = t.replace(/\s+([،؛؟.!:])/g, "$1");
+  t = t.replace(/([،؛؟.!:])(?=[^\s،؛؟.!:])/g, "$1 ");
+  ta.value = t;
+  render();
+  toast("تم تلميع علامات الترقيم 🪄");
+}
+
+function splitLongParas() {
+  const ta = $("content");
+  const paras = ta.value.split(/\n\s*\n/);
+  const out = [];
+  for (const p of paras) {
+    const t = p.trim();
+    if (t.length <= 450) { out.push(t); continue; }
+    const sentences = t.match(/[^.؟!…]+[.؟!…]+["»)]?\s*|[^.؟!…]+$/g) || [t];
+    let cur = "";
+    for (const s of sentences) {
+      if ((cur + s).length > 420 && cur) { out.push(cur.trim()); cur = s; }
+      else cur += s;
+    }
+    if (cur.trim()) out.push(cur.trim());
+  }
+  ta.value = out.filter(Boolean).join("\n\n");
+  render();
+  toast("تم تقسيم الفقرات الطويلة ✂️");
+}
+
+function toggleFocus() {
+  const on = document.body.classList.toggle("focus-mode");
+  $("focus-btn").innerHTML = on ? '<i class="fa-solid fa-compress"></i> خروج من التركيز' : '<i class="fa-solid fa-expand"></i> وضع التركيز';
+  if (on) $("content").focus();
+}
+
+const FONT_SIZES = [15, 16, 18, 20, 22];
+let fontIdx = +(localStorage.getItem("sm_writer_font") || 1);
+function applyFont() { $("content").style.fontSize = FONT_SIZES[fontIdx] + "px"; }
+function cycleFont() { fontIdx = (fontIdx + 1) % FONT_SIZES.length; try { localStorage.setItem("sm_writer_font", fontIdx); } catch (_) {} applyFont(); toast("حجم الخط: " + FONT_SIZES[fontIdx]); }
+
+function draftKey() {
+  if (mode === "novel") return "sm_writer_draft_v2";
+  if (mode === "chapter") return "sm_writer_chdraft_" + ($("novel-id").value || "0");
+  return null;
+}
 function saveDraft() {
-  // لا نحفظ المسودة إلا لو كنا في وضع (رواية جديدة) فقط، وليس أثناء التعديل!
-  if (mode !== "novel") return;
+  const key = draftKey();
+  if (!key) return;
   try {
-    localStorage.setItem("sm_writer_draft_v2", JSON.stringify({
-      titleAr: $("title-ar").value, titleEn: $("title-en").value,
-      synopsis: $("synopsis").value, chTitle: $("chapter-title").value,
-      content: $("content").value, genres: [...picked]
-    }));
+    if (mode === "novel") {
+      localStorage.setItem(key, JSON.stringify({
+        titleAr: $("title-ar").value, titleEn: $("title-en").value,
+        synopsis: $("synopsis").value, chTitle: $("chapter-title").value,
+        content: $("content").value, genres: [...picked]
+      }));
+    } else {
+      localStorage.setItem(key, JSON.stringify({
+        chTitle: $("chapter-title").value, chNum: $("chapter-num").value, content: $("content").value
+      }));
+    }
   } catch (_) {}
 }
 
 function loadDraft() {
   try {
-    // مسح المسودة القديمة العالقة من الإصدار السابق نهائياً
     localStorage.removeItem("sm_writer_draft");
     const d = JSON.parse(localStorage.getItem("sm_writer_draft_v2") || "null");
     if (!d) {
@@ -300,36 +536,166 @@ function loadDraft() {
   } catch (_) {}
 }
 
+function loadChapterDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(draftKey()) || "null");
+    $("chapter-title").value = d?.chTitle || "";
+    $("chapter-num").value = d?.chNum || "";
+    $("content").value = d?.content || "";
+    if (d?.content) toast("تمت استعادة مسودة الفصل 💾");
+  } catch (_) {}
+}
+
+let _snapTimer = null, _lastSnapLen = 0;
+function maybeSnapshot() {
+  const len = $("content").value.length;
+  if (Math.abs(len - _lastSnapLen) < 120) return;
+  clearTimeout(_snapTimer);
+  _snapTimer = setTimeout(() => {
+    const c = $("content").value;
+    if (!c.trim()) return;
+    _lastSnapLen = c.length;
+    try {
+      const snaps = JSON.parse(localStorage.getItem("sm_writer_snaps") || "[]");
+      snaps.unshift({ ts: Date.now(), chTitle: $("chapter-title").value, content: c });
+      localStorage.setItem("sm_writer_snaps", JSON.stringify(snaps.slice(0, 8)));
+    } catch (_) {}
+  }, 4000);
+}
+
+function openSnaps() {
+  let snaps = [];
+  try { snaps = JSON.parse(localStorage.getItem("sm_writer_snaps") || "[]"); } catch (_) {}
+  $("snaps-list").innerHTML = snaps.length ? snaps.map((s, i) => {
+    const d = new Date(s.ts);
+    const words = s.content.trim() ? s.content.trim().split(/\s+/).length : 0;
+    return `<div class="snap-item"><div class="inf"><b>${esc(s.chTitle || "بدون عنوان")}</b>${d.toLocaleDateString("ar-EG")} ${d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })} • ${words} كلمة</div><button type="button" onclick="restoreSnap(${i})">استعادة</button></div>`;
+  }).join("") : '<p style="color:var(--muted);text-align:center">لا توجد نسخ سابقة بعد — تُحفظ نسخة تلقائياً أثناء الكتابة</p>';
+  $("snaps-wrap").classList.add("open");
+}
+function restoreSnap(i) {
+  try {
+    const snaps = JSON.parse(localStorage.getItem("sm_writer_snaps") || "[]");
+    const s = snaps[i];
+    if (!s) return;
+    $("content").value = s.content;
+    if (s.chTitle) $("chapter-title").value = s.chTitle;
+    _lastSnapLen = s.content.length;
+    closeSheet("snaps-wrap");
+    render();
+    toast("تمت استعادة النسخة ⏪");
+  } catch (_) {}
+}
+
 function clearDraft() {
   $("content").value = "";
   $("chapter-title").value = "";
-  try { localStorage.removeItem("sm_writer_draft"); } catch (_) {}
+  try {
+    localStorage.removeItem("sm_writer_draft");
+    const key = draftKey();
+    if (key) localStorage.removeItem(key);
+  } catch (_) {}
   render();
+  toast("تم مسح المسودة");
 }
+
+function pvTab(which) {
+  $("pv-tab-card").classList.toggle("on", which === "card");
+  $("pv-tab-chapter").classList.toggle("on", which === "chapter");
+  $("pv-card-box").classList.toggle("hidden", which !== "card");
+  $("pv-chapter-box").classList.toggle("hidden", which !== "chapter");
+}
+function openPreview() {
+  const title = getCombinedTitle() || "عنوان الرواية";
+  const alt = $("title-ar").value.trim() && $("title-en").value.trim() ? $("title-en").value.trim() : "";
+  const coverHtml = coverPreviewUrl ? "" : '<i class="fa-regular fa-image"></i>';
+  const coverStyle = coverPreviewUrl ? `style="background-image:url(${coverPreviewUrl})"` : "";
+  $("pv-card-box").innerHTML = `<div class="pv-card">
+    <div class="pv-cover" ${coverStyle}>${coverHtml}</div>
+    <div style="flex:1;min-width:0">
+      <p class="pv-title">${esc(title)}</p>
+      ${alt ? `<div class="pv-alt">${esc(alt)}</div>` : ""}
+      <div class="pv-genres">${[...picked].map(g => `<span>${esc(g)}</span>`).join("") || "<span>بدون تصنيف</span>"}</div>
+      <div class="pv-syn">${esc($("synopsis").value.trim() || "ملخص الرواية سيظهر هنا...")}</div>
+    </div></div>`;
+  const paras = $("content").value.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  $("pv-chapter").innerHTML = `<h4>${esc($("chapter-title").value.trim() || "عنوان الفصل")}</h4>` +
+    (paras.length ? paras.map(p => `<p>${esc(p)}</p>`).join("") : "<p>محتوى الفصل سيظهر هنا كما سيراه القارئ...</p>");
+  pvTab(mode === "chapter" ? "chapter" : "card");
+  $("preview-wrap").classList.add("open");
+}
+function togglePvDark() { $("pv-chapter").classList.toggle("dark"); }
+function closeSheet(id) { $(id).classList.remove("open"); }
+document.querySelectorAll(".sheet-wrap").forEach(w => w.addEventListener("click", e => { if (e.target === w) w.classList.remove("open"); }));
 
 ["title-ar", "title-en", "synopsis", "chapter-title", "content", "novel-id", "novel-status", "chapter-num"].forEach(id => {
   $(id).addEventListener("input", render);
 });
+$("goal-inp").addEventListener("input", () => { try { localStorage.setItem("sm_writer_goal", $("goal-inp").value); } catch (_) {} render(); });
 
 $("novel-id").addEventListener("change", () => {
   if (mode === "edit") populateEditFields();
+  if (mode === "chapter") loadChapterDraft();
   render();
 });
 
-$("cover").addEventListener("change", ev => {
-  const f = ev.target.files[0]; coverFile = null;
-  if (!f) return render();
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveDraft(); toast("تم حفظ المسودة 💾"); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("submit").disabled) $("submit").click();
+});
+
+async function processCoverFile(f) {
   if (!RULES.coverTypes.includes(f.type)) {
-    $("cover-msg").textContent = "❌ الصيغة غير مدعومة"; $("cover-msg").className = "bad"; return render();
+    $("cover-msg").textContent = "❌ الصيغة غير مدعومة"; $("cover-msg").className = "bad"; return;
   }
-  if (f.size > RULES.coverMax) {
-    $("cover-msg").textContent = "❌ الحجم أكبر من 3MB"; $("cover-msg").className = "bad"; return render();
+  try {
+    const bmp = await createImageBitmap(f);
+    const TW = 900, TH = 1200;
+    const scale = Math.max(TW / bmp.width, TH / bmp.height);
+    const sw = TW / scale, sh = TH / scale;
+    const sx = (bmp.width - sw) / 2, sy = (bmp.height - sh) / 2;
+    const cv = document.createElement("canvas"); cv.width = TW; cv.height = TH;
+    cv.getContext("2d").drawImage(bmp, sx, sy, sw, sh, 0, 0, TW, TH);
+    let q = 0.88, blob = null;
+    for (let i = 0; i < 5; i++) {
+      blob = await new Promise(r => cv.toBlob(r, "image/jpeg", q));
+      if (blob && blob.size <= RULES.coverMax) break;
+      q -= 0.15;
+    }
+    if (!blob) throw new Error("blob");
+    coverFile = new File([blob], "cover.jpg", { type: "image/jpeg" });
+    coverPreviewUrl = URL.createObjectURL(blob);
+    $("cover-preview").innerHTML = "";
+    $("cover-preview").style.backgroundImage = `url(${coverPreviewUrl})`;
+    const kb = Math.round(blob.size / 1024);
+    $("cover-msg").textContent = `✅ غلاف جاهز (${kb}KB) — قصّ وضغط تلقائي`; $("cover-msg").className = "good";
+  } catch (_) {
+    if (f.size > RULES.coverMax) {
+      $("cover-msg").textContent = "❌ الحجم أكبر من 3MB"; $("cover-msg").className = "bad"; return;
+    }
+    coverFile = f;
+    coverPreviewUrl = URL.createObjectURL(f);
+    $("cover-preview").innerHTML = "";
+    $("cover-preview").style.backgroundImage = `url(${coverPreviewUrl})`;
+    $("cover-msg").textContent = "✅ " + f.name; $("cover-msg").className = "good";
   }
-  coverFile = f;
-  $("cover-msg").textContent = "✅ " + f.name; $("cover-msg").className = "good";
-  $("cover-preview").innerHTML = "";
-  $("cover-preview").style.backgroundImage = `url(${URL.createObjectURL(f)})`;
   render();
+}
+
+$("cover").addEventListener("change", ev => {
+  const f = ev.target.files[0];
+  coverFile = null;
+  if (!f) return render();
+  processCoverFile(f);
+});
+const coverRow = $("cover-row");
+["dragenter", "dragover"].forEach(ev => coverRow.addEventListener(ev, e => { e.preventDefault(); coverRow.classList.add("dragover"); }));
+["dragleave", "drop"].forEach(ev => coverRow.addEventListener(ev, e => { e.preventDefault(); coverRow.classList.remove("dragover"); }));
+coverRow.addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if (f) processCoverFile(f); });
+document.addEventListener("paste", e => {
+  if (mode === "chapter") return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (item) { const f = item.getAsFile(); if (f) { processCoverFile(f); toast("تم لصق صورة الغلاف 📋"); } }
 });
 
 function buildGenres(list) {
@@ -369,6 +735,7 @@ function populateEditFields() {
   $("synopsis").value = n.description || "";
   $("novel-status").value = (n.status && n.status.includes("مكتمل")) ? "مكتمل" : ((n.status && n.status.includes("متوقف")) ? "متوقف" : "مستمر");
   if (n.image_url) {
+    coverPreviewUrl = n.image_url;
     $("cover-preview").innerHTML = "";
     $("cover-preview").style.backgroundImage = `url(${n.image_url})`;
   }
@@ -397,18 +764,17 @@ function setMode(m) {
   if (m === "edit") {
     populateEditFields();
   } else if (m === "novel") {
-    // 🧹 تنظيف صورة غلاف الرواية السابقة وإرجاع خانات الرواية الجديدة نظيفة 100%
     coverFile = null;
+    coverPreviewUrl = "";
     $("cover").value = "";
     $("cover-preview").style.backgroundImage = "";
     $("cover-preview").innerHTML = '<i class="fa-regular fa-image"></i>';
-    $("cover-msg").textContent = "JPG / PNG / WEBP — حتى 3MB";
+    $("cover-msg").textContent = "JPG / PNG / WEBP — اسحب الصورة أو الصقها، وهنظبط حجمها تلقائياً";
     $("cover-msg").className = "";
     loadDraft();
     buildGenres(allGenresList);
   } else if (m === "chapter") {
-    $("chapter-title").value = "";
-    $("chapter-num").value = "";
+    loadChapterDraft();
   }
   render();
 }
@@ -445,12 +811,21 @@ function applyWriterData(d) {
   render();
 }
 
+async function resolveApi() {
+  try {
+    const saved = localStorage.getItem("sm_api_base");
+    if (saved) API = saved.replace(/\/$/, "");
+    const r = await fetch("https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json", { cache: "no-store" });
+    const c = await r.json();
+    if (c && c.api_base) { API = c.api_base.replace(/\/$/, ""); try { localStorage.setItem("sm_api_base", API); } catch (_) {} }
+  } catch (_) {}
+}
+
 async function loadMine() {
   loadDraft();
   const defaultGenres = ["أكشن","فانتازيا","رومانسي","غموض","نظام","إيسيكاي","تاريخي","رعب","كوميديا","دراما","فنون قتالية","موريم","شريحة من الحياة","نفسي","خيال علمي"];
   buildGenres(defaultGenres);
 
-  // ⚡ 1. عرض فوري في 0.00 ثانية من الكاش بدون انتظار السيرفر!
   try {
     const cached = JSON.parse(localStorage.getItem("sm_writer_cache_" + MY_UID) || "null");
     if (cached && cached.success) {
@@ -458,7 +833,7 @@ async function loadMine() {
     }
   } catch (_) {}
 
-  // 🔄 2. تحديث صامت في الخلفية من السيرفر
+  await resolveApi();
   try {
     const r = await fetch(`${API}/api/my-novels?uid=${encodeURIComponent(MY_UID)}`, { headers: headers() });
     const d = await r.json();
@@ -468,7 +843,17 @@ async function loadMine() {
     }
   } catch (_) {}
   render();
+  setTimeout(() => $("splash").classList.add("hide"), 350);
 }
+
+$("success-next").onclick = async () => {
+  closeSheet("success-wrap");
+  busy = false;
+  await loadMine();
+  if (myNovelsList.length) setMode("chapter");
+  else setMode("novel");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
 $("submit").onclick = async () => {
   if (Object.keys(validate()).length) return;
@@ -519,13 +904,18 @@ $("submit").onclick = async () => {
     const d = await res.json().catch(() => ({}));
     if (!res.ok || !d.success) throw new Error(d.error || "حدث خطأ، حاول مرة أخرى");
     try { tg.HapticFeedback.notificationOccurred("success"); } catch (_) {}
-    if (mode !== "edit") {
-      try { localStorage.removeItem("sm_writer_draft"); } catch (_) {}
-    }
+    try {
+      localStorage.removeItem("sm_writer_draft");
+      const key = draftKey();
+      if (key) localStorage.removeItem(key);
+      localStorage.removeItem("sm_writer_snaps");
+    } catch (_) {}
     const msg = mode === "edit"
       ? "تم تحديث بيانات روايتك وتصنيفاتها بنجاح ✅"
       : (d.auto ? "🎉 لأنك كاتب موثوق، تم نشر عملك مباشرة في التطبيق والبوت ✅" : "تم الإرسال للمراجعة بنجاح، سنبلغك في البوت فور القبول ✅");
-    tg.showAlert(msg, () => history.back());
+    $("success-msg").textContent = msg;
+    $("success-next").style.display = mode === "edit" ? "none" : "";
+    $("success-wrap").classList.add("open");
   } catch (err) {
     try { tg.HapticFeedback.notificationOccurred("error"); } catch (_) {}
     tg.showAlert(err.message);
@@ -533,6 +923,8 @@ $("submit").onclick = async () => {
   }
 };
 
+try { const g = localStorage.getItem("sm_writer_goal"); if (g) $("goal-inp").value = g; } catch (_) {}
+applyFont();
 loadMine(); render();
 </script>
 </body>
