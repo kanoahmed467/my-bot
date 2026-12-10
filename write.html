@@ -136,6 +136,61 @@
   .sp-bar{width:170px;height:9px;background:rgba(246,241,234,.08);transform:skewX(-18deg);overflow:hidden}
   .sp-fill{height:100%;width:40%;background:var(--primary);animation:spmove 1s infinite alternate}
   @keyframes spmove{from{transform:translateX(120%)}to{transform:translateX(-220%)}}
+
+  /* ===== تحسينات الهاتف ===== */
+  @media(max-width:560px){
+    body{padding:12px 12px calc(110px + env(safe-area-inset-bottom))}
+    .top-head{gap:8px}
+    .top-head h1{font-size:19px;white-space:nowrap}
+    .back-btn{padding:9px 11px;font-size:12px;flex:none}
+    .badge-status{font-size:10px;padding:4px 8px;white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+    .hero-stripes{margin-bottom:12px}
+    .tabs{grid-template-columns:1fr 1fr;gap:7px;padding:7px;margin-bottom:12px}
+    .tabs button{min-height:48px;font-size:13px;padding:10px 6px;white-space:nowrap}
+    .card-box{padding:14px 13px;margin-bottom:12px;border-radius:12px}
+    .sec-title{font-size:16px;margin-bottom:10px}
+    label{margin:16px 0 7px;font-size:13.5px}
+    input[type=text],input[type=number],textarea,select{font-size:16px;padding:13px 14px;min-height:50px;border-radius:10px}
+    textarea{min-height:110px}
+    #content{min-height:46dvh;line-height:2.1}
+    body.focus-mode #content{min-height:62dvh}
+    #cover-row{flex-direction:column;align-items:stretch;text-align:center;gap:12px;padding:16px 12px}
+    #cover-preview{width:118px;height:166px;margin:0 auto}
+    .file-btn{display:block;padding:13px;font-size:14px;margin-bottom:8px}
+    .chip{padding:10px 15px;font-size:13px;min-height:42px;display:inline-flex;align-items:center}
+    .custom-genre-row input{min-height:48px}
+    .custom-genre-row button{padding:0 18px;font-size:13px}
+    .toolbar{flex-wrap:nowrap;overflow-x:auto;padding:8px 2px;margin:0 -4px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:sticky;top:0;z-index:30;background:var(--card)}
+    .toolbar::-webkit-scrollbar{display:none}
+    .tool-btn{flex:none;padding:10px 14px;font-size:12.5px;min-height:42px;border-radius:8px}
+    .stats-grid{grid-template-columns:1fr 1fr;gap:9px}
+    .stat{padding:12px 6px}
+    .stat b{font-size:22px}
+    .stat span{font-size:11.5px}
+    .goal-row{flex-wrap:wrap;gap:8px}
+    .goal-row input{width:110px;min-height:44px;font-size:15px}
+    .goal-bar{flex:1 1 100%;order:3;height:11px}
+    .check-list{grid-template-columns:1fr}
+    .check-item{padding:11px 12px;font-size:13.5px}
+    #submit{position:fixed;left:12px;right:12px;width:auto;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;padding:16px;font-size:17px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.55)}
+    body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(86px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(10,7,8,.96) 55%,transparent);z-index:39;pointer-events:none}
+    body.focus-mode::after{display:none}
+    .ch-item{padding:12px;gap:9px}
+    .ch-num{min-width:38px;font-size:21px}
+    .ch-inf b{font-size:14.5px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    .ch-act{flex-direction:column;gap:7px}
+    .ch-act button{min-height:42px;padding:9px 14px;font-size:13px}
+    .sheet{max-height:93dvh;padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
+    .pv-card{flex-direction:column;align-items:center;text-align:center}
+    .pv-cover{width:120px;height:170px}
+    .pv-genres{justify-content:center}
+    .pv-chapter{padding:18px 15px;font-size:16.5px}
+    .success-btns,.confirm-btns{grid-template-columns:1fr}
+    .success-btns button,.confirm-btns button{min-height:50px}
+    .snap-item{flex-wrap:wrap}
+    .snap-item button{min-height:42px}
+    .sp-logo{font-size:42px}
+  }
 </style>
 </head>
 <body>
@@ -909,11 +964,11 @@ async function loadChapters() {
     box.innerHTML = d.chapters.map(c => {
       const words = Math.max(1, Math.round((c.chars || 0) / 6));
       return `<div class="ch-item">
-        <div class="ch-num">${esc(c.number)}</div>
-        <div class="ch-inf"><b>${esc(c.title || ("الفصل " + c.number))}</b><span>≈ ${words} كلمة</span></div>
+        <div class="ch-num">${esc(c.number ?? c.chapter_number)}</div>
+        <div class="ch-inf"><b>${esc(c.title || c.chapter_title || ("الفصل " + (c.number ?? c.chapter_number)))}</b><span>≈ ${words} كلمة</span></div>
         <div class="ch-act">
-          <button type="button" onclick="editChapter('${esc(c.number)}')">✏️ تعديل</button>
-          <button type="button" class="del" onclick="askDeleteChapter('${esc(c.number)}', '${esc((c.title || "").replace(/'/g, ""))}')">🗑️</button>
+          <button type="button" onclick="editChapter('${esc(c.number ?? c.chapter_number)}')">✏️ تعديل</button>
+          <button type="button" class="del" onclick="askDeleteChapter('${esc(c.number ?? c.chapter_number)}', '${esc((c.title || c.chapter_title || "").replace(/'/g, ""))}')">🗑️</button>
         </div></div>`;
     }).join("");
   } catch (err) {
