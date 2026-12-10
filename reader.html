@@ -293,6 +293,17 @@ body.paged .tapzone{display:block}
       <div><div class="lbl">تحميل الفصل</div><div class="sub">يتحفظ على هاتفك مباشرة</div></div>
       <button class="btn-read" id="dlBtn2" style="padding:10px 20px"><i class="fa-solid fa-download"></i> تحميل</button>
     </div>
+    <div class="set-row">
+      <div><div class="lbl">كاش الفصول على الجهاز</div><div class="sub" id="cacheInfo">الفصول المحفوظة تفتح فوراً بدون انتظار</div></div>
+      <div class="seg" id="cacheSeg">
+        <button data-cache="1">تشغيل</button>
+        <button data-cache="0">إيقاف</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <div><div class="lbl">مسح الكاش</div><div class="sub">يحذف الفصول المحفوظة على هاتفك</div></div>
+      <button class="btn-ghost" id="cacheClear" style="padding:10px 18px"><i class="fa-solid fa-trash"></i> مسح</button>
+    </div>
     <div class="dl-progress" id="dlProgress">
       <div class="dl-bar"><i id="dlFill"></i></div>
       <div class="dl-txt" id="dlTxt"></div>
@@ -436,7 +447,7 @@ function buildChapGrid() {
     g.appendChild(b);
   });
 }
-function openSheet(id) { $(id).classList.add("open"); }
+function openSheet(id) { $(id).classList.add("open"); if (id === "setSheet") updateCacheInfo(); }
 function closeSheets() { document.querySelectorAll(".sheet-wrap").forEach(s => s.classList.remove("open")); }
 document.querySelectorAll("[data-close]").forEach(el => el.addEventListener("click", closeSheets));
 
@@ -481,13 +492,150 @@ function showError(msg) {
   };
 }
 
+/* ============ كاش الجهاز: الفصل المحفوظ يفتح فوراً بدون سيرفر ============ */
+const CACHE_NAME = "sm-reader-v1";
+const CACHE_MAX_BYTES = 150 * 1024 * 1024;
+const cacheSupported = ("caches" in window);
+let cacheEnabled = true;
+try { cacheEnabled = localStorage.getItem("sm_cache_on") !== "0"; } catch (e) {}
+const cacheKey = (mid, ch, idx) => `https://cache.speedmanga.local/ch/${encodeURIComponent(mid)}/${encodeURIComponent(ch)}/${idx}`;
+const metaKey = (mid, ch) => `https://cache.speedmanga.local/meta/${encodeURIComponent(mid)}/${encodeURIComponent(ch)}`;
+const cacheId = (mid, ch) => mid + "|" + ch;
+
+function cacheIdxLoad() { try { return JSON.parse(localStorage.getItem("sm_cache_idx") || "{}"); } catch (e) { return {}; } }
+function cacheIdxSave(idx) { try { localStorage.setItem("sm_cache_idx", JSON.stringify(idx)); } catch (e) {} }
+
+async function cacheOpen() { return cacheSupported ? caches.open(CACHE_NAME) : null; }
+
+async function cacheGetMeta(mid, ch) {
+  if (!cacheEnabled) return null;
+  try {
+    const c = await cacheOpen(); if (!c) return null;
+    const r = await c.match(metaKey(mid, ch));
+    if (!r) return null;
+    const meta = await r.json();
+    if (!meta || !meta.pages) return null;
+    const first = await c.match(cacheKey(mid, ch, 0));
+    if (meta.type !== "novel" && !first) return null;
+    const idx = cacheIdxLoad();
+    if (idx[cacheId(mid, ch)]) { idx[cacheId(mid, ch)].ts = Date.now(); cacheIdxSave(idx); }
+    return meta;
+  } catch (e) { return null; }
+}
+
+async function cachePutMeta(mid, ch, meta) {
+  if (!cacheEnabled) return;
+  try {
+    const c = await cacheOpen(); if (!c) return;
+    await c.put(metaKey(mid, ch), new Response(JSON.stringify(meta), { headers: { "Content-Type": "application/json" } }));
+    const idx = cacheIdxLoad();
+    const id = cacheId(mid, ch);
+    idx[id] = { ts: Date.now(), bytes: (idx[id] && idx[id].bytes) || 0, sizes: (idx[id] && idx[id].sizes) || {}, pages: meta.pages ? meta.pages.length : 0 };
+    cacheIdxSave(idx);
+  } catch (e) {}
+}
+
+async function cachePutPage(mid, ch, i, blob) {
+  if (!cacheEnabled || !blob) return;
+  try {
+    const c = await cacheOpen(); if (!c) return;
+    await c.put(cacheKey(mid, ch, i), new Response(blob, { headers: { "Content-Type": blob.type || "image/jpeg" } }));
+    const idx = cacheIdxLoad();
+    const id = cacheId(mid, ch);
+    if (idx[id]) {
+      idx[id].sizes = idx[id].sizes || {};
+      idx[id].sizes[i] = blob.size;
+      idx[id].bytes = Object.values(idx[id].sizes).reduce((a, v) => a + v, 0);
+      idx[id].ts = Date.now();
+      cacheIdxSave(idx);
+    }
+    cacheEvict();
+  } catch (e) {}
+}
+
+async function cacheGetPage(mid, ch, i) {
+  if (!cacheEnabled) return null;
+  try {
+    const c = await cacheOpen(); if (!c) return null;
+    const r = await c.match(cacheKey(mid, ch, i));
+    return r ? await r.blob() : null;
+  } catch (e) { return null; }
+}
+
+async function cacheEvict() {
+  try {
+    const idx = cacheIdxLoad();
+    let total = Object.values(idx).reduce((a, v) => a + (v.bytes || 0), 0);
+    if (total <= CACHE_MAX_BYTES) return;
+    const c = await cacheOpen(); if (!c) return;
+    const sorted = Object.entries(idx).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+    for (const [id, v] of sorted) {
+      if (total <= CACHE_MAX_BYTES) break;
+      if (id === cacheId(mangaId, chapter)) continue;
+      const [mid, ch] = id.split("|");
+      await c.delete(metaKey(mid, ch));
+      for (let i = 0; i < (v.pages || 0); i++) await c.delete(cacheKey(mid, ch, i));
+      total -= (v.bytes || 0);
+      delete idx[id];
+    }
+    cacheIdxSave(idx);
+  } catch (e) {}
+}
+
+async function cacheClearAll() {
+  try { if (cacheSupported) await caches.delete(CACHE_NAME); } catch (e) {}
+  try { localStorage.removeItem("sm_cache_idx"); } catch (e) {}
+  updateCacheInfo();
+  toast("تم مسح الكاش ✅");
+}
+
+function cacheStats() {
+  const idx = cacheIdxLoad();
+  const chapters = Object.keys(idx).length;
+  const bytes = Object.values(idx).reduce((a, v) => a + (v.bytes || 0), 0);
+  return { chapters, mb: (bytes / 1048576).toFixed(1) };
+}
+function updateCacheInfo() {
+  const el = $("cacheInfo");
+  if (!el) return;
+  if (!cacheSupported) { el.textContent = "الكاش غير مدعوم على هذا الجهاز"; return; }
+  const st = cacheStats();
+  el.textContent = st.chapters ? `محفوظ على هاتفك: ${st.chapters} فصل • ${st.mb} MB` : "الفصول المحفوظة تفتح فوراً بدون انتظار";
+}
+
+/* جلب صفحة: من الكاش أولاً، وإلا من الشبكة مع الحفظ في الكاش */
+async function getPageBlobCached(i) {
+  const hit = await cacheGetPage(mangaId, chapter, i);
+  if (hit) return hit;
+  const blob = await fetchPageBlob(pageUrls[i]);
+  cachePutPage(mangaId, chapter, i, blob);
+  return blob;
+}
+
+/* حفظ باقي صفحات الفصل في الخلفية بدون تعطيل القراءة */
+let cacheFillRunning = false;
+async function cacheFillChapter() {
+  if (cacheFillRunning || !cacheEnabled || isNovel) return;
+  cacheFillRunning = true;
+  try {
+    for (let i = 0; i < pageUrls.length; i++) {
+      const hit = await cacheGetPage(mangaId, chapter, i);
+      if (!hit) {
+        try { const b = await fetchPageBlob(pageUrls[i]); await cachePutPage(mangaId, chapter, i, b); } catch (e) {}
+      }
+      await new Promise(r => setTimeout(r, 40));
+    }
+  } finally { cacheFillRunning = false; }
+}
+
 /* ============ تحميل الصور ============ */
 const MAX_TRIES = 3;
-function loadImg(pg) {
+async function loadImg(pg) {
   if (pg.dataset.state === "loading" || pg.dataset.state === "done") return;
   pg.dataset.state = "loading";
   pg.classList.remove("bad");
   const url = pg.dataset.src;
+  const idx = Number(pg.dataset.i) - 1;
   let tries = Number(pg.dataset.tries || 0);
   const img = new Image();
   img.decoding = "async";
@@ -504,7 +652,12 @@ function loadImg(pg) {
     if (tries < MAX_TRIES) setTimeout(() => loadImg(pg), 700 * tries);
     else pg.classList.add("bad");
   };
-  img.src = tries ? url + (url.includes("?") ? "&" : "?") + "_t=" + tries : url;
+  try {
+    const blob = await getPageBlobCached(idx);
+    img.src = URL.createObjectURL(blob);
+  } catch (e) {
+    img.src = tries ? url + (url.includes("?") ? "&" : "?") + "_t=" + tries : url;
+  }
 }
 
 let lazy;
@@ -539,6 +692,61 @@ function attachZoom(img) {
 }
 
 /* ============ العرض ============ */
+function makePageDiv(box, u, i) {
+  const d = document.createElement("div");
+  d.className = "pg"; d.dataset.src = u; d.dataset.i = i + 1;
+  d.innerHTML = `<div class="wait"></div>
+    <div class="fail"><i class="fa-solid fa-image"></i><span>تعذر تحميل صفحة ${i + 1}</span><button type="button">إعادة تحميل الصورة</button></div>
+    <span class="pnum">${i + 1} / ${pageUrls.length}</span>`;
+  d.querySelector("button").onclick = (e) => {
+    e.stopPropagation();
+    d.dataset.tries = 0; d.dataset.state = ""; loadImg(d);
+  };
+  box.appendChild(d);
+  pgEls.push(d);
+  if (lazy) lazy.observe(d);
+  return d;
+}
+function refreshPageLabels() {
+  pgEls.forEach((el, i) => { const pn = el.querySelector(".pnum"); if (pn) pn.textContent = (i + 1) + " / " + pageUrls.length; });
+  const slider = $("pageSlider");
+  if (slider) slider.max = pgEls.length;
+  const endP = document.querySelector(".end-card p");
+  if (endP) endP.textContent = pageUrls.length + " صفحة — أحسنت يا بطل 🔥";
+}
+function appendPages(newUrls) {
+  const box = $("pages");
+  if (!box || !newUrls.length) return;
+  const start = pageUrls.length;
+  newUrls.forEach((u, k) => makePageDiv(box, u, start + k));
+  pageUrls = pageUrls.concat(newUrls);
+  refreshPageLabels();
+  updateCounter();
+}
+let appendPolling = false;
+async function pollAppendPages() {
+  if (appendPolling) return;
+  appendPolling = true;
+  const deadline = Date.now() + 6 * 60 * 1000;
+  try {
+    while (Date.now() < deadline) {
+      await new Promise(r => setTimeout(r, 4000));
+      let d = null;
+      try {
+        const r = await fetch(`${API}/api/chapter/${encodeURIComponent(mangaId)}/${encodeURIComponent(chapter)}`);
+        d = await r.json().catch(() => null);
+      } catch (e) {}
+      if (!d || !d.success || !d.pages) continue;
+      if (d.pages.length > pageUrls.length) appendPages(d.pages.slice(pageUrls.length));
+      if (!d.preparing_more) {
+        cachePutMeta(mangaId, chapter, { type: "manga", title: mangaTitle, pages: pageUrls });
+        cacheFillChapter();
+        toast("اكتمل تجهيز الفصل ✅");
+        break;
+      }
+    }
+  } finally { appendPolling = false; }
+}
 function render(data) {
   pageUrls = data.pages.slice();
   mangaTitle = data.title || data.manga_title || "";
@@ -548,20 +756,7 @@ function render(data) {
   app.innerHTML = '<div id="pages"></div>';
   const box = $("pages");
   makeLazy();
-  data.pages.forEach((u, i) => {
-    const d = document.createElement("div");
-    d.className = "pg"; d.dataset.src = u; d.dataset.i = i + 1;
-    d.innerHTML = `<div class="wait"></div>
-      <div class="fail"><i class="fa-solid fa-image"></i><span>تعذر تحميل صفحة ${i + 1}</span><button type="button">إعادة تحميل الصورة</button></div>
-      <span class="pnum">${i + 1} / ${data.pages.length}</span>`;
-    d.querySelector("button").onclick = (e) => {
-      e.stopPropagation();
-      d.dataset.tries = 0; d.dataset.state = ""; loadImg(d);
-    };
-    box.appendChild(d);
-    pgEls.push(d);
-    lazy.observe(d);
-  });
+  data.pages.forEach((u, i) => makePageDiv(box, u, i));
   const n = neighbours();
   const end = document.createElement("div");
   end.className = "end";
@@ -584,6 +779,13 @@ function render(data) {
   slider.oninput = () => goToPage(Number(slider.value) - 1, true);
 
   curPage = Math.min(loadPos(), pgEls.length - 1);
+  if (data.preparing_more) {
+    toast("الفصل بيتجهز... الصفحات هتكمل وانت بتقرأ ⏳");
+    pollAppendPages();
+  } else {
+    cachePutMeta(mangaId, chapter, { type: "manga", title: mangaTitle, pages: pageUrls });
+    setTimeout(cacheFillChapter, 1200);
+  }
   applyPrefs();
   if (prefs.mode === "paged") showPage(curPage, false);
   else if (curPage > 0) { setTimeout(() => pgEls[curPage] && pgEls[curPage].scrollIntoView(), 350); toast("كملنا من صفحة " + (curPage + 1) + " 📖"); }
@@ -612,6 +814,7 @@ function renderNovel(data) {
   app.appendChild(end);
   if (n.next) $("endNext").onclick = () => goChapter(n.next);
   $("endBack").onclick = goBack;
+  cachePutMeta(mangaId, chapter, { type: "novel", title: mangaTitle, chapter_title: data.chapter_title || "", content: data.content || "", pages: [] });
   $("cnt").textContent = "";
   $("sliderRow").style.display = "none";
   $("dlBtn").style.display = "none";
@@ -666,14 +869,31 @@ function updateCounter() {
   if (!prefetched && (curPage + 1) / pgEls.length >= 0.7) prefetchNext();
 }
 
-function prefetchNext() {
+async function prefetchNext() {
   prefetched = true;
   const n = neighbours();
-  if (!n.next) return;
-  fetch(`${API}/api/chapter/${encodeURIComponent(mangaId)}/${encodeURIComponent(n.next)}`)
-    .then((r) => r.ok ? r.json() : null)
-    .then((d) => { if (d && d.success) d.pages.slice(0, 3).forEach((u) => { new Image().src = u; }); })
-    .catch(() => {});
+  if (!n.next || !cacheEnabled) return;
+  try {
+    const existing = await cacheGetMeta(mangaId, n.next);
+    if (existing) return;
+    const r = await fetch(`${API}/api/chapter/${encodeURIComponent(mangaId)}/${encodeURIComponent(n.next)}`);
+    if (!r.ok) return;
+    const d = await r.json().catch(() => null);
+    if (!d || !d.success) return;
+    if (d.type === "novel") {
+      await cachePutMeta(mangaId, n.next, { type: "novel", title: d.title || d.manga_title || "", chapter_title: d.chapter_title || "", content: d.content || "", pages: [] });
+      return;
+    }
+    if (!d.pages || !d.pages.length) return;
+    await cachePutMeta(mangaId, n.next, { type: "manga", title: d.title || "", pages: d.pages });
+    for (let i = 0; i < d.pages.length; i++) {
+      try {
+        const b = await fetchPageBlob(d.pages[i]);
+        await cachePutPage(mangaId, n.next, i, b);
+      } catch (e) {}
+      await new Promise(res => setTimeout(res, 60));
+    }
+  } catch (e) {}
 }
 
 let ticking = false;
@@ -821,7 +1041,7 @@ async function downloadChapter() {
       for (let i = 0; i < pageUrls.length; i++) {
         setP(i, pageUrls.length);
         try {
-          const blob = await fetchPageBlob(pageUrls[i]);
+          const blob = await getPageBlobCached(i);
           const slices = await pageSlices(blob, qual);
           slices.forEach((sl) => {
             if (!doc) doc = new jsPDF({ unit: "px", format: [sl.w, sl.h], hotfix: ["px_scaling"], compress: true });
@@ -845,7 +1065,7 @@ async function downloadChapter() {
       for (let i = 0; i < pageUrls.length; i++) {
         setP(i, pageUrls.length);
         try {
-          const blob = await fetchPageBlob(pageUrls[i]);
+          const blob = await getPageBlobCached(i);
           if (dlQuality === "orig") {
             const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
             folder.file(String(i + 1).padStart(3, "0") + "." + ext, blob);
@@ -880,30 +1100,72 @@ document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { pr
 document.querySelectorAll("#widthSeg button").forEach(b => b.onclick = () => { prefs.width = Number(b.dataset.w); savePrefs(); applyPrefs(); });
 document.querySelectorAll("#warmSeg button").forEach(b => b.onclick = () => { prefs.warm = Number(b.dataset.warm); savePrefs(); applyPrefs(); });
 $("brightRange").addEventListener("input", (e) => { prefs.bright = Number(e.target.value); savePrefs(); applyPrefs(); });
+document.querySelectorAll("#cacheSeg button").forEach(b => {
+  b.classList.toggle("on", (b.dataset.cache === "1") === cacheEnabled);
+  b.onclick = () => {
+    cacheEnabled = b.dataset.cache === "1";
+    try { localStorage.setItem("sm_cache_on", cacheEnabled ? "1" : "0"); } catch (e) {}
+    document.querySelectorAll("#cacheSeg button").forEach(x => x.classList.toggle("on", x === b));
+    if (cacheEnabled) cacheFillChapter();
+  };
+});
+$("cacheClear").onclick = cacheClearAll;
+$("setBtn").addEventListener("click", updateCacheInfo);
 
 /* ============ تشغيل ============ */
+async function fetchChapterData() {
+  let data = null, r = null;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 60000);
+    r = await fetch(`${API}/api/chapter/${encodeURIComponent(mangaId)}/${encodeURIComponent(chapter)}`, { signal: ctl.signal });
+    clearTimeout(t);
+    data = await r.json().catch(() => ({}));
+    if (data && data.error === "preparing") {
+      const sub = document.querySelector(".sp-sub");
+      if (sub) sub.textContent = data.total_src
+        ? `جاري تجهيز الفصل... اتجهز ${data.ready || 0} من ${data.total_src} صفحة ⏳`
+        : "جاري تجهيز الفصل لأول مرة... ثواني ⏳";
+      await new Promise(res => setTimeout(res, 5000));
+      continue;
+    }
+    break;
+  }
+  return { r, data };
+}
+
 async function init() {
   await apiReady;
   if (!mangaId || !chapter) { showError("رابط الفصل ناقص."); return; }
   buildBars();
   fetchVipStatus();
   try { localStorage.setItem("sm_last_" + mangaId, JSON.stringify({ c: chapter, m: "normal" })); } catch (e) {}
-  try {
-    let data = null, r = null;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 60000);
-      r = await fetch(`${API}/api/chapter/${encodeURIComponent(mangaId)}/${encodeURIComponent(chapter)}`, { signal: ctl.signal });
-      clearTimeout(t);
-      data = await r.json().catch(() => ({}));
-      if (data && data.error === "preparing") {
-        const sub = document.querySelector(".sp-sub");
-        if (sub) sub.textContent = "جاري تجهيز الفصل لأول مرة... ثواني ⏳";
-        await new Promise(res => setTimeout(res, 5000));
-        continue;
-      }
-      break;
+  // الكاش أولاً: الفصل المحفوظ على الجهاز يفتح فوراً، والتحديث يمشي في الخلفية
+  const cached = await cacheGetMeta(mangaId, chapter);
+  if (cached) {
+    if (cached.type === "novel") {
+      renderNovel({ title: cached.title, chapter_title: cached.chapter_title, content: cached.content });
+    } else if (cached.pages && cached.pages.length) {
+      render({ pages: cached.pages, title: cached.title });
+      toast("⚡ الفصل من كاش هاتفك");
     }
+    fetchChapterData().then(({ r, data }) => {
+      if (r && r.ok && data && data.success) {
+        if (data.type === "novel") cachePutMeta(mangaId, chapter, { type: "novel", title: data.title || data.manga_title || "", chapter_title: data.chapter_title || "", content: data.content || "", pages: [] });
+        else if (data.pages && data.pages.length) {
+          if (data.pages.length > pageUrls.length) appendPages(data.pages.slice(pageUrls.length));
+          if (data.preparing_more) pollAppendPages();
+          else {
+            cachePutMeta(mangaId, chapter, { type: "manga", title: data.title || "", pages: pageUrls });
+            cacheFillChapter();
+          }
+        }
+      }
+    }).catch(() => {});
+    return;
+  }
+  try {
+    const { r, data } = await fetchChapterData();
     if (r.ok && data.success && data.type === "novel") { renderNovel(data); return; }
     if (!r.ok || !data.success || !data.pages || !data.pages.length) {
       showError(data.error === "no_source"
