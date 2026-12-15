@@ -73,6 +73,44 @@ h2.border-r-4::before{content:"";position:absolute;right:0;top:50%;width:11px;he
 @keyframes spFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes spRun{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
 @media (prefers-reduced-motion:reduce){#page,.sp-lines,.sp-slash,.sp-logo,.sp-bar i{animation:none!important}.sp-slash{display:none}.sp-logo,.sp-ar,.sp-bar,.sp-sub{opacity:1}}
+
+/* ===== تعليقات الفصول ===== */
+.cm-wrap{background:#130d0f;border:1px solid rgba(225,29,46,.18);border-radius:14px;overflow:hidden}
+.cm-head{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid rgba(246,241,234,.06)}
+.cm-select{flex:1;min-width:0;background:#1a1113;color:#fff;border:1px solid rgba(246,241,234,.08);border-radius:10px;padding:9px 12px;font:700 13px 'Tajawal',sans-serif;color-scheme:dark}
+.cm-select:focus{outline:none;border-color:var(--primary)}
+.cm-refresh{width:38px;height:38px;border-radius:10px;background:#1a1113;color:#cbb8bb;display:flex;align-items:center;justify-content:center;flex:none}
+.cm-refresh:active{background:var(--primary);color:#fff}
+.cm-list{max-height:460px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.cm-item{display:flex;gap:10px}
+.cm-item.reply{margin-inline-start:38px}
+.cm-av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;border:1.5px solid rgba(225,29,46,.5);background:#1a1113}
+.cm-body{min-width:0;flex:1}
+.cm-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cm-name{font-weight:900;font-size:12px}
+.cm-rank{font-size:9px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.08);color:#d1c3c5}
+.cm-rank.owner{background:linear-gradient(90deg,#f59e0b,#facc15);color:#000;font-weight:900}
+.cm-rank.admin{background:rgba(239,68,68,.2);color:#fca5a5}
+.cm-rank.vip{background:rgba(244,63,94,.25);color:#fecdd3}
+.cm-time{font-size:10px;color:#7d6a6e;margin-inline-start:auto}
+.cm-text{font-size:13.5px;line-height:1.7;color:#ece3e4;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.cm-quote{font-size:11px;color:#a8949a;border-right:2px solid var(--primary);padding-right:8px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-actions{display:flex;gap:16px;margin-top:4px;font-size:11px;font-weight:700;color:#8f7a7e}
+.cm-actions button{display:flex;align-items:center;gap:5px}
+.cm-actions button:active{color:#fff}
+.cm-actions .liked{color:var(--primary-hot)}
+.cm-empty{text-align:center;color:#8f7a7e;padding:34px 10px;font-size:13px}
+.cm-sk{height:56px;border-radius:12px;background:linear-gradient(90deg,#1a1113 25%,#2a1b1e 50%,#1a1113 75%);background-size:200% 100%;animation:cmSh 1.3s infinite}
+@keyframes cmSh{to{background-position:-200% 0}}
+.cm-replybar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:#1a1113;border-top:1px solid rgba(246,241,234,.06);font-size:11px}
+.cm-replybar.on{display:flex}
+.cm-form{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid rgba(246,241,234,.06);background:#0e0a0b}
+.cm-input{flex:1;min-width:0;background:#1a1113;color:#fff;border:1px solid rgba(246,241,234,.08);border-radius:18px;padding:10px 14px;font:14px 'Tajawal',sans-serif;resize:none;max-height:110px}
+.cm-input:focus{outline:none;border-color:var(--primary)}
+.cm-send{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.cm-send:active{background:var(--primary-deep);transform:scale(.94)}
+.cm-send:disabled{opacity:.4}
+.cm-login{padding:14px;text-align:center;font-size:12px;color:#a8949a;border-top:1px solid rgba(246,241,234,.06)}
 </style>
 </head>
 <body class="pb-16">
@@ -177,6 +215,27 @@ h2.border-r-4::before{content:"";position:absolute;right:0;top:50%;width:11px;he
       </div>
       <div id="chap-grid"></div>
       <button id="more-btn" class="hidden panel-btn w-full mt-4 p-3 font-bold text-sm text-gray-200" onclick="showMore()"></button>
+    </section>
+
+    <!-- تعليقات الفصول -->
+    <section id="comments-box">
+      <h2 class="mb-3 border-r-4">تعليقات الفصول</h2>
+      <div class="cm-wrap">
+        <div class="cm-head">
+          <select id="cm-chapter" class="cm-select" onchange="cmChangeChapter(this.value)"></select>
+          <button class="cm-refresh" onclick="cmLoad(true)" aria-label="تحديث"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+        <div id="cm-list" class="cm-list"></div>
+        <div id="cm-replybar" class="cm-replybar">
+          <span class="truncate text-[#ff8a93] font-bold" id="cm-reply-label"></span>
+          <button onclick="cmClearReply()" class="text-gray-400 p-1" aria-label="إلغاء"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="cm-form" class="cm-form">
+          <textarea id="cm-input" rows="1" maxlength="500" class="cm-input" placeholder="اكتب تعليقك على الفصل..." oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'"></textarea>
+          <button id="cm-send" class="cm-send" onclick="cmSend()" aria-label="إرسال"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+        <div id="cm-login" class="cm-login hidden">افتح التطبيق من داخل بوت تليجرام عشان تقدر تعلّق.</div>
+      </div>
     </section>
 
     <!-- أعمال مشابهة -->
@@ -348,6 +407,7 @@ function render() {
   }
 
   $('page').classList.remove('hidden');
+  if (window.initComments) initComments();
   requestAnimationFrame(updateDescToggle);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateDescToggle);
   $('splash').style.opacity = '0';
@@ -479,6 +539,179 @@ async function sendReport(reason) {
     const d = await r.json().catch(() => ({}));
     tg.showAlert(d.success ? 'وصلنا بلاغك، شكراً ✅' : (d.error || 'تعذّر إرسال البلاغ'));
   } catch (e) { tg.showAlert('تعذّر الاتصال بالسيرفر'); }
+}
+</script>
+<script>
+/* ===== تعليقات الفصول =====
+   الـ endpoints المطلوبة في السيرفر:
+   GET  /api/comments?manga_id=&chapter=&uid=        -> {success, comments:[{id,user_id,name,photo,rank,role,text,ts,likes,liked,reply_to_id,reply_to_name,reply_to_text}], is_owner}
+   POST /api/comments/send   {user_id,manga_id,chapter,text,reply_to_id,name,photo}  -> {success, comment:{...}} | {success:false,error}
+   POST /api/comments/delete {user_id,comment_id}
+   POST /api/comments/like   {user_id,comment_id}   -> {success, likes, liked}
+*/
+const cm = { chapter: '', items: [], replyTo: null, sending: false, isOwner: false, tok: 0 };
+const cmUser = () => {
+  const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (u) return { id: u.id, name: u.first_name + (u.last_name ? ' ' + u.last_name : ''), photo: u.photo_url || '' };
+  let id = ''; try { id = localStorage.getItem('sm_uid') || ''; } catch(e) {}
+  return { id, name: (function(){ try { return localStorage.getItem('sm_uname') || 'قارئ'; } catch(e) { return 'قارئ'; } })(), photo: '' };
+};
+const cmHeaders = () => ({ 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg.initData || (function(){ try { return sessionStorage.getItem('sm_tg_init') || ''; } catch(e) { return ''; } })() });
+const cmAvatar = (n, p) => p || `https://ui-avatars.com/api/?name=${encodeURIComponent(n || 'U')}&background=e11d2e&color=fff&bold=true`;
+const cmClean = s => String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').trim();
+const cmColor = id => ['#f87171','#fb923c','#facc15','#4ade80','#22d3ee','#ff5a66','#fb7185','#f472b6'][Math.abs(Number(id) || 0) % 8];
+function cmAgo(ts) {
+  const d = Math.max(0, Math.floor(Date.now() / 1000) - Number(ts || 0));
+  if (d < 60) return 'الآن';
+  if (d < 3600) return `منذ ${Math.floor(d / 60)} د`;
+  if (d < 86400) return `منذ ${Math.floor(d / 3600)} س`;
+  if (d < 2592000) return `منذ ${Math.floor(d / 86400)} يوم`;
+  return new Date(ts * 1000).toLocaleDateString('ar-EG');
+}
+
+function initComments() {
+  const list = (chap.normal && chap.normal.length) ? [...chap.normal].reverse() : [];
+  const box = $('comments-box');
+  if (!list.length) { box.classList.add('hidden'); return; }
+  const preferred = (lastRead && lastRead.m === 'normal' && list.includes(lastRead.c)) ? lastRead.c : list[0];
+  $('cm-chapter').innerHTML = list.map(c => `<option value="${esc(c)}">الفصل ${esc(c)}</option>`).join('');
+  $('cm-chapter').value = preferred;
+  cm.chapter = preferred;
+  if (!cmUser().id) { $('cm-form').classList.add('hidden'); $('cm-login').classList.remove('hidden'); }
+  $('cm-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); cmSend(); }
+  });
+  cmLoad();
+}
+
+function cmChangeChapter(c) { cm.chapter = c; cmClearReply(); cmLoad(); }
+
+async function cmLoad(force) {
+  const tok = ++cm.tok;
+  const list = $('cm-list');
+  list.innerHTML = '<div class="cm-sk"></div><div class="cm-sk" style="width:80%"></div><div class="cm-sk" style="width:90%"></div>';
+  try {
+    await apiReady;
+    const u = cmUser();
+    const r = await fetch(`${API_BASE_URL}/api/comments?manga_id=${manga.id}&chapter=${encodeURIComponent(cm.chapter)}&uid=${encodeURIComponent(u.id || 0)}`, { cache: 'no-store' });
+    const d = await r.json();
+    if (tok !== cm.tok) return;
+    if (!d.success) throw new Error('bad');
+    cm.items = d.comments || [];
+    cm.isOwner = !!d.is_owner;
+    cmRender();
+  } catch (e) {
+    if (tok !== cm.tok) return;
+    list.innerHTML = '<div class="cm-empty"><i class="fa-solid fa-wifi text-2xl mb-2 opacity-50 block"></i>تعذّر تحميل التعليقات<br><button onclick="cmLoad(true)" class="mt-3 btn-ghost mx-auto">إعادة المحاولة</button></div>';
+  }
+}
+
+function cmItemHtml(c, isReply) {
+  const u = cmUser();
+  const mine = String(c.user_id) === String(u.id);
+  const role = ['owner','admin','vip'].includes(c.role) ? c.role : '';
+  const canDel = (mine || cm.isOwner) && !String(c.id).startsWith('tmp_');
+  const quote = c.reply_to_id && !isReply ? `<div class="cm-quote">↩ ${esc(c.reply_to_name)}: ${esc(c.reply_to_text)}</div>` : '';
+  return `
+  <div class="cm-item ${isReply ? 'reply' : ''}" data-id="${esc(c.id)}">
+    <img class="cm-av" src="${esc(cmAvatar(c.name, c.photo))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${cmAvatar(c.name, '')}'">
+    <div class="cm-body">
+      <div class="cm-meta">
+        <span class="cm-name" style="color:${cmColor(c.user_id)}">${esc(c.name)}</span>
+        ${c.rank ? `<span class="cm-rank ${role}">${esc(cmClean(c.rank))}</span>` : ''}
+        <span class="cm-time">${c.status === 'sending' ? 'جاري الإرسال…' : cmAgo(c.ts)}</span>
+      </div>
+      ${quote}
+      <div class="cm-text">${esc(c.text)}</div>
+      <div class="cm-actions">
+        <button class="${c.liked ? 'liked' : ''}" onclick="cmLike('${esc(c.id)}')"><i class="fa-${c.liked ? 'solid' : 'regular'} fa-heart"></i><span>${c.likes || 0}</span></button>
+        <button onclick="cmReply('${esc(c.id)}')"><i class="fa-solid fa-reply"></i> رد</button>
+        ${canDel ? `<button onclick="cmDelete('${esc(c.id)}')" class="hover:text-red-400"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function cmRender() {
+  const list = $('cm-list');
+  if (!cm.items.length) {
+    list.innerHTML = '<div class="cm-empty"><i class="fa-regular fa-comments text-3xl mb-2 opacity-50 block"></i>لا توجد تعليقات على هذا الفصل بعد.<br>كن أول من يعلّق!</div>';
+    return;
+  }
+  const top = cm.items.filter(c => !c.reply_to_id || !cm.items.some(x => String(x.id) === String(c.reply_to_id)));
+  const kids = {};
+  cm.items.forEach(c => { if (c.reply_to_id && cm.items.some(x => String(x.id) === String(c.reply_to_id))) (kids[c.reply_to_id] = kids[c.reply_to_id] || []).push(c); });
+  const flat = (c) => { let out = []; (kids[c.id] || []).forEach(k => { out.push(k, ...flat(k)); }); return out; };
+  const sorted = [...top].sort((a, b) => b.ts - a.ts);
+  list.innerHTML = sorted.map(c => cmItemHtml(c, false) + flat(c).sort((a, b) => a.ts - b.ts).map(k => cmItemHtml(k, true)).join('')).join('');
+}
+
+function cmReply(id) {
+  const c = cm.items.find(x => String(x.id) === String(id));
+  if (!c) return;
+  cm.replyTo = c;
+  $('cm-reply-label').innerText = `الرد على ${c.name}`;
+  $('cm-replybar').classList.add('on');
+  $('cm-input').focus();
+}
+function cmClearReply() { cm.replyTo = null; $('cm-replybar').classList.remove('on'); }
+
+async function cmSend() {
+  const u = cmUser();
+  const input = $('cm-input');
+  const text = input.value.trim();
+  if (!text || cm.sending || !u.id) return;
+  cm.sending = true; $('cm-send').disabled = true;
+  const rt = cm.replyTo;
+  const tmp = { id: 'tmp_' + Date.now(), user_id: u.id, name: u.name, photo: u.photo, rank: '', role: '', text,
+    ts: Math.floor(Date.now() / 1000), likes: 0, liked: false, status: 'sending',
+    reply_to_id: rt ? rt.id : 0, reply_to_name: rt ? rt.name : '', reply_to_text: rt ? rt.text.slice(0, 60) : '' };
+  cm.items.push(tmp);
+  input.value = ''; input.style.height = 'auto'; cmClearReply();
+  cmRender();
+  try { tg.HapticFeedback.impactOccurred('soft'); } catch(e) {}
+  try {
+    await apiReady;
+    const r = await fetch(`${API_BASE_URL}/api/comments/send`, {
+      method: 'POST', headers: cmHeaders(),
+      body: JSON.stringify({ user_id: u.id, manga_id: manga.id, chapter: cm.chapter, text, name: u.name, photo: u.photo,
+        reply_to_id: tmp.reply_to_id, reply_to_name: tmp.reply_to_name, reply_to_text: tmp.reply_to_text })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.success) throw new Error(d.error || 'fail');
+    Object.assign(tmp, d.comment || {}, { status: 'sent' });
+  } catch (e) {
+    cm.items = cm.items.filter(x => x !== tmp);
+    input.value = text;
+    tg.showAlert(e.message === 'bad_words' ? 'يرجى الالتزام بقوانين المجتمع وعدم استخدام ألفاظ غير لائقة.' : 'تعذّر إرسال التعليق، حاول مرة أخرى');
+  }
+  cm.sending = false; $('cm-send').disabled = false;
+  cmRender();
+}
+
+async function cmLike(id) {
+  const u = cmUser();
+  const c = cm.items.find(x => String(x.id) === String(id));
+  if (!c || !u.id || String(id).startsWith('tmp_')) return;
+  c.liked = !c.liked; c.likes = Math.max(0, (c.likes || 0) + (c.liked ? 1 : -1));
+  cmRender();
+  try {
+    const r = await fetch(`${API_BASE_URL}/api/comments/like`, { method: 'POST', headers: cmHeaders(), body: JSON.stringify({ user_id: u.id, comment_id: c.id }) });
+    const d = await r.json();
+    if (d.success) { c.likes = d.likes; c.liked = d.liked; cmRender(); }
+  } catch(e) {}
+}
+
+function cmDelete(id) {
+  const run = async () => {
+    const u = cmUser();
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/comments/delete`, { method: 'POST', headers: cmHeaders(), body: JSON.stringify({ user_id: u.id, comment_id: id }) });
+      const d = await r.json();
+      if (d.success) { cm.items = cm.items.filter(x => String(x.id) !== String(id)); cmRender(); }
+    } catch(e) {}
+  };
+  try { tg.showConfirm('حذف التعليق؟', ok => ok && run()); } catch(e) { run(); }
 }
 </script>
 </body>
