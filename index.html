@@ -417,6 +417,23 @@ main{overflow-x:clip}
 /* شاشة الدخول: بدون دوران مستمر (أخف على الموبايل) */
 .sp-lines{animation:none}
 
+/* ===== المجتمع: إصلاح الرعشة + مؤشر كتابة واحد ===== */
+.comm-bubble{animation:none}
+.comm-bubble.is-new{animation:commPop .22s ease-out}
+.comm-row{align-items:flex-end}
+.comm-bubble{box-shadow:0 1px 0 rgba(0,0,0,.35)}
+#comm-list{scroll-behavior:auto;overflow-anchor:auto}
+#comm-typing-bar{height:38px;display:flex;align-items:center;border-top:0;background:#0b0809}
+#comm-typing-bar.off{display:none}
+#comm-typing-content{width:100%;padding:0 14px;animation:none;display:flex;align-items:center;gap:8px;
+  opacity:0;transform:translateY(4px);transition:opacity .2s ease,transform .2s ease;pointer-events:none}
+#comm-typing-content.on{opacity:1;transform:none}
+#comm-typing-bar .typing-avatar-ring{width:24px;height:24px;box-shadow:0 0 8px rgba(225,29,46,.35)}
+#comm-typing-bar .typing-bubble{padding:6px 10px;border-radius:14px;gap:4px;box-shadow:none}
+#comm-typing-bar .typing-dot{width:5px;height:5px}
+#comm-typing-name{font-size:11px;font-weight:700;color:#fda4af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(prefers-reduced-motion:reduce){.comm-bubble.is-new,.typing-dot{animation:none}}
+
     </style>
 </head>
 <body class="flex pb-20 md:pb-0">
@@ -877,9 +894,13 @@ main{overflow-x:clip}
     </button>
 
 
-    <!-- 💬 فقاعة جاري الكتابة (الصورة + الثلاث نقاط المتحركة مثل واتساب) -->
-    <div id="comm-typing-bar" class="hidden flex-none comm-bg border-t border-white/5">
-        <div id="comm-typing-content" class="typing-wrap"></div>
+    <!-- مؤشر الكتابة (واحد فقط، بارتفاع ثابت عشان مفيش قفز) -->
+    <div id="comm-typing-bar" class="flex-none off">
+        <div id="comm-typing-content">
+            <div class="typing-avatar-ring flex-none"><img id="comm-typing-img" src="" class="w-full h-full rounded-full object-cover" alt=""></div>
+            <div class="typing-bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>
+            <span id="comm-typing-name"></span>
+        </div>
     </div>
 
     <!-- شريط الرد على رسالة (Reply Preview) -->
@@ -1866,6 +1887,7 @@ async function buildHomeGenres() {
         loading.classList.remove('hidden');
         comm.msgs = [];
         comm.lastId = 0;
+        comm.sig = ''; comm.seen = new Set(); comm.seenReady = false; comm.typKey = '';
         list.innerHTML = '';
 
         await fetchCommunity();
@@ -1909,6 +1931,7 @@ async function buildHomeGenres() {
     }
 
     async function fetchCommunity(typingFlag = null) {
+        if (typingFlag === null) { if (comm.fetching) return; comm.fetching = true; }
         try {
             let url = `${API_BASE_URL}/api/community/messages?uid=${currentUser.id}&peer=${comm.peerId}&after=${comm.lastId}&limit=60`;
             if (typingFlag !== null) {
@@ -1921,9 +1944,8 @@ async function buildHomeGenres() {
                 comm.isOwner = !!data.is_owner;
                 comm.otherTypers = (data.typing || []).filter(t => String(t.user_id) !== String(currentUser.id));
 
-                document.getElementById('comm-online').innerText = comm.otherTypers.length > 0
-                    ? `${comm.otherTypers[0].name} يكتب الآن...`
-                    : (comm.peerId > 0 ? 'محادثة خاصة مشفرة ومحفوظة' : `${data.online ?? 1} متصل الآن في المجتمع`);
+                document.getElementById('comm-online').innerText =
+                    comm.peerId > 0 ? 'محادثة خاصة' : `${data.online ?? 1} متصل الآن في المجتمع`;
 
                 if (data.messages && data.messages.length) {
                     addCommunityMessages(data.messages);
@@ -1934,54 +1956,36 @@ async function buildHomeGenres() {
             }
         } catch (e) {
             document.getElementById('comm-online').innerText = 'جاري الاتصال بالسيرفر...';
+        } finally {
+            if (typingFlag === null) comm.fetching = false;
         }
     }
 
     function renderTypingIndicator() {
         const bar = document.getElementById('comm-typing-bar');
         const box = document.getElementById('comm-typing-content');
-        const list = document.getElementById('comm-list');
+        if (!bar || !box) return;
 
-        const oldRow = document.getElementById('comm-live-typing-row');
-        if (oldRow) oldRow.remove();
+        const inChat = comm.opened && (comm.tab === 'public' || comm.tab === 'dm_chat');
+        bar.classList.toggle('off', !inChat);
+        if (!inChat) return;
 
         const typers = (comm.otherTypers || []).filter(t => String(t.user_id) !== String(currentUser.id));
-        if (typers.length === 0) {
-            if (bar) bar.classList.add('hidden');
-            return;
-        }
+        if (!typers.length) { box.classList.remove('on'); comm.typKey = ''; return; }
 
+        // نحدّث الـ DOM بس لو الشخص اتغير (مفيش إعادة بناء كل ثانيتين = مفيش رعشة)
         const t = typers[0];
-        const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(t.name || 'U')}&background=1f2937&color=fff`;
-        const bubbleHtml = `
-            <div class="typing-avatar-ring flex-none">
-                <img src="${commEsc(t.photo || fallbackAvatar)}" class="w-full h-full rounded-full object-cover" onerror="this.src='${fallbackAvatar}'">
-            </div>
-            <div class="typing-bubble">
-                <span class="typing-dot"></span>
-                <span class="typing-dot"></span>
-                <span class="typing-dot"></span>
-            </div>
-            <span class="text-[11px] text-red-300 font-bold animate-pulse">${commEsc(t.name)} يكتب الآن...</span>
-        `;
-
-        // 1. إظهار الفقاعة تحت آخر رسالة مباشرة داخل الشات مثل واتساب
-        if (list && !list.classList.contains('hidden')) {
-            const row = document.createElement('div');
-            row.id = 'comm-live-typing-row';
-            row.className = 'comm-row mt-2.5 items-center gap-2';
-            row.innerHTML = bubbleHtml;
-            list.appendChild(row);
-            if (list.scrollHeight - list.scrollTop - list.clientHeight < 160) {
-                list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
-            }
+        const key = String(t.user_id) + '|' + typers.length;
+        if (comm.typKey !== key) {
+            comm.typKey = key;
+            const fb = `https://ui-avatars.com/api/?name=${encodeURIComponent(t.name || 'U')}&background=1f2937&color=fff`;
+            const img = document.getElementById('comm-typing-img');
+            img.onerror = () => { img.onerror = null; img.src = fb; };
+            img.src = t.photo || fb;
+            document.getElementById('comm-typing-name').textContent =
+                typers.length > 1 ? `${t.name} و${typers.length - 1} آخرين يكتبون...` : `${t.name} يكتب الآن...`;
         }
-
-        // 2. وإظهارها في الشريط السفلي أيضاً لو كان المستخدم طالع لفوق في الشات
-        if (bar && box) {
-            box.innerHTML = bubbleHtml;
-            bar.classList.remove('hidden');
-        }
+        box.classList.add('on');
     }
 
     function addCommunityMessages(incoming) {
@@ -1998,7 +2002,6 @@ async function buildHomeGenres() {
         });
         comm.lastId = Math.max(comm.lastId, ...comm.msgs.map(m => Number(m.id) || 0));
         renderCommunity();
-        renderTypingIndicator();
         if (added && (nearBottom || !fromOthers)) scrollCommunity();
         else if (added && fromOthers) document.getElementById('comm-down').classList.remove('hidden');
     }
@@ -2006,6 +2009,7 @@ async function buildHomeGenres() {
     function renderCommunity() {
         const list = document.getElementById('comm-list');
         if (!comm.msgs.length) {
+            comm.sig = '';
             list.innerHTML = `<div class="flex flex-col items-center justify-center h-[50vh] text-gray-500 text-center">
                 <i class="fa-solid fa-comments text-4xl mb-3 opacity-40"></i>
                 <p class="text-sm font-bold">${comm.peerId > 0 ? 'ابدأ المحادثة الخاصة الآن' : 'لا توجد رسائل بعد، كن أول من يفتتح النقاش!'}</p>
@@ -2013,9 +2017,19 @@ async function buildHomeGenres() {
             return;
         }
 
+        // لو مفيش تغيير فعلي في الرسائل ما نعيدش الرسم (ده سبب الرعشة)
+        const sig = comm.msgs.map(m => m.id + ':' + (m.status || '') + ':' + (m.client_id || '')).join('|') + '#' + comm.isOwner + '#' + comm.peerId;
+        if (sig === comm.sig && list.children.length) return;
+        comm.sig = sig;
+        const seen = comm.seen || (comm.seen = new Set());
+        const animateNew = !!comm.seenReady;
+
         let html = '', lastDay = '', lastUser = null;
         comm.msgs.forEach(m => {
             const mine = String(m.user_id) === String(currentUser.id);
+            const mkey = String(m.client_id || m.id);
+            const isNew = animateNew && !seen.has(mkey);
+            seen.add(mkey);
             const day = commDay(m.ts);
             if (day !== lastDay) {
                 html += `<div class="flex justify-center my-3"><span class="comm-day">${commEsc(day)}</span></div>`;
@@ -2042,7 +2056,7 @@ async function buildHomeGenres() {
                 ${!mine ? (first
                     ? `<img onclick="showCommUserCard(${m.user_id}, '${safeName}', '${safePhoto}', '${safeRank}')" src="${commEsc(m.photo)}" class="w-8 h-8 rounded-full object-cover flex-none self-end cursor-pointer border border-white/10 shadow" onerror="this.src='https://ui-avatars.com/api/?name=U&background=1f2937&color=fff'">`
                     : '<div class="w-8 flex-none"></div>') : ''}
-                <div class="comm-bubble ${mine ? 'comm-mine' : 'comm-other'}">
+                <div class="comm-bubble ${mine ? 'comm-mine' : 'comm-other'}${isNew ? ' is-new' : ''}">
                     ${(!mine && first) ? `
                         <div class="flex items-center gap-1.5 flex-wrap mb-1">
                             <span onclick="showCommUserCard(${m.user_id}, '${safeName}', '${safePhoto}', '${safeRank}')" class="text-[11px] font-black cursor-pointer hover:underline" style="color:${commColor(m.user_id)}">${commEsc(m.name)}</span>
@@ -2064,6 +2078,7 @@ async function buildHomeGenres() {
             </div>`;
         });
         list.innerHTML = html;
+        comm.seenReady = true;
     }
 
     function setCommReply(id, name, text) {
