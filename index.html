@@ -26,8 +26,8 @@ var ESC={"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"};
 window.rankHtml=function(r){r=String(r==null?"":r);var ic="fa-medal";for(var k in RK){if(r.indexOf(k)>-1){ic=RK[k];break}}return '<i class="fa-solid '+ic+' rk-ico"></i> '+stripEmo(r).replace(/[&<>"']/g,function(c){return ESC[c]})};})();
 </script>
 
-<!-- مكتبة إعلانات Adsgram -->
-<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<!-- مكتبة إعلانات Monetag -->
+<script src="https://libtl.com/sdk.js" data-zone="12431175" data-sdk="show_12431175"></script>
 
 
 
@@ -765,11 +765,11 @@ main{overflow-x:clip}
                     <i class="fa-solid fa-chevron-left text-gray-600"></i>
                 </button>
 
-                <button onclick="tg.showAlert('للحصول على VIP، تواصل مع الإدارة في البوت.')" class="w-full bg-[#130d0f] flex items-center justify-between p-4 rounded-xl hover:bg-slate-800 transition border border-white/5 shadow-sm">
+                <button onclick="openVipModal()" class="w-full bg-[#130d0f] flex items-center justify-between p-4 rounded-xl hover:bg-slate-800 transition border border-white/5 shadow-sm">
                         <div class="flex items-center gap-4 text-yellow-500"><i class="fa-solid fa-crown text-xl w-6"></i> <span class="font-semibold text-white">الترقية لـ VIP</span></div>
                         <i class="fa-solid fa-chevron-left text-gray-600"></i>
                     </button>
-                    <button class="w-full bg-[#130d0f] flex items-center justify-between p-4 rounded-xl hover:bg-slate-800 transition border border-white/5 shadow-sm">
+                    <button onclick="openHistoryModal()" class="w-full bg-[#130d0f] flex items-center justify-between p-4 rounded-xl hover:bg-slate-800 transition border border-white/5 shadow-sm">
                         <div class="flex items-center gap-4 text-red-400"><i class="fa-solid fa-clock-rotate-left text-xl w-6"></i> <span class="font-semibold text-white">سجل القراءة</span></div>
                         <i class="fa-solid fa-chevron-left text-gray-600"></i>
                     </button>
@@ -778,6 +778,53 @@ main{overflow-x:clip}
         </div>
     </div>
 
+
+
+<!-- شاشة الترقية VIP -->
+<div id="vip-modal" class="fixed inset-0 h-[100dvh] w-full z-[100] bg-[#0a0708] hidden flex flex-col transition-transform transform translate-y-full duration-300">
+    <div class="flex-none p-4 flex items-center justify-between border-b border-white/5 bg-[#0e0a0b] shadow-md z-10">
+        <button onclick="closeAllModals()" class="text-gray-400 hover:text-white p-2"><i class="fa-solid fa-arrow-right text-xl"></i></button>
+        <h2 class="text-lg font-bold text-gray-200">الترقية لـ VIP</h2>
+        <div class="w-8"></div>
+    </div>
+    <div class="flex-1 min-h-0 overflow-y-auto w-full scrollable-modal">
+        <div class="max-w-3xl mx-auto w-full p-4 md:p-8 pb-32 space-y-4">
+            <div class="bg-[#130d0f] border border-yellow-500/30 rounded-2xl p-6 text-center shadow-lg">
+                <i class="fa-solid fa-crown text-4xl text-yellow-500 mb-3"></i>
+                <h3 class="text-xl font-black text-white mb-2">عضوية VIP 💎</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">ادعم سبيد مانجا بـ <b class="text-yellow-400">50 نجمة تيليجرام أو أكثر</b> وتتفعل عضوية VIP في حسابك تلقائيًا فور الدفع.</p>
+            </div>
+            <div class="bg-[#130d0f] border border-white/5 rounded-2xl p-5 space-y-3">
+                <h4 class="font-black text-white">مميزات VIP</h4>
+                <p class="text-sm text-gray-300"><i class="fa-solid fa-download text-red-400 ml-2"></i>تحميل الفصول بجودات عالية HD وFHD الفائقة</p>
+                <p class="text-sm text-gray-300"><i class="fa-solid fa-layer-group text-red-400 ml-2"></i>دمج المجلدات وتحميلها دفعة واحدة</p>
+                <p class="text-sm text-gray-300"><i class="fa-solid fa-gem text-red-400 ml-2"></i>شارة ورتبة VIP 💎 جنب اسمك في المجتمع والتعليقات</p>
+                <p class="text-sm text-gray-300"><i class="fa-solid fa-star text-yellow-400 ml-2"></i>نقاط تفاعل مضاعفة: 10 نقاط عن كل نجمة دعم</p>
+            </div>
+            <div class="bg-[#130d0f] border border-white/5 rounded-2xl p-5 space-y-2">
+                <h4 class="font-black text-white mb-1">باقات الدعم بالنجوم ⭐</h4>
+                <p class="text-sm text-gray-400">⭐ 1 نجمة &nbsp;•&nbsp; 🌟 10 نجوم &nbsp;•&nbsp; ✨ 20 نجمة</p>
+                <p class="text-sm text-gray-200">🔥 <b>50 نجمة (+VIP 💎)</b> &nbsp;•&nbsp; 👑 <b>100 نجمة (+VIP 💎)</b></p>
+            </div>
+            <button onclick="openBotVip()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-black font-black py-4 rounded-xl shadow-lg active:scale-95 transition">
+                <i class="fa-solid fa-crown ml-2"></i>اشترك في VIP من البوت
+            </button>
+            <p class="text-center text-xs text-gray-500">الدفع بنجوم تيليجرام الرسمية داخل البوت، والتفعيل تلقائي فور نجاح الدفع.</p>
+        </div>
+    </div>
+</div>
+
+<!-- شاشة سجل القراءة -->
+<div id="history-modal" class="fixed inset-0 h-[100dvh] w-full z-[100] bg-[#0a0708] hidden flex flex-col transition-transform transform translate-y-full duration-300">
+    <div class="flex-none p-4 flex items-center justify-between border-b border-white/5 bg-[#0e0a0b] shadow-md z-10">
+        <button onclick="closeAllModals()" class="text-gray-400 hover:text-white p-2"><i class="fa-solid fa-arrow-right text-xl"></i></button>
+        <h2 class="text-lg font-bold text-gray-200">سجل القراءة</h2>
+        <div class="w-8"></div>
+    </div>
+    <div class="flex-1 min-h-0 overflow-y-auto w-full scrollable-modal">
+        <div id="history-content" class="max-w-3xl mx-auto w-full p-4 md:p-8 pb-32"></div>
+    </div>
+</div>
 
     <!-- شاشة قائمتي -->
 <div id="list-modal" class="fixed inset-0 h-[100dvh] w-full z-[100] bg-[#0a0708] hidden flex flex-col transition-transform transform translate-y-full duration-300">
@@ -948,18 +995,83 @@ main{overflow-x:clip}
     try { tg.setHeaderColor('#0e0a0b'); } catch(e) {}
     try { tg.setBackgroundColor('#0a0708'); } catch(e) {}
 
-    // 1. تهيئة إعلانات Adsgram بالـ ID الخاص بك
-    const AdController = window.Adsgram.init({ blockId: "57468" });
-
-    // 2. دالة تشغيل الإعلان
-    function playSupportAd() {
-        AdController.show().then((result) => {
-            // الكود الذي يعمل بعد انتهاء الإعلان بنجاح
-            tg.showAlert('شكراً لك! تمت المشاهدة بنجاح.');
-        }).catch((result) => {
-            // الكود الذي يعمل إذا تم إغلاق الإعلان قبل انتهائه
-            console.log("لم تكتمل المشاهدة", result);
+    // ===== إعلان الدعم Monetag (Rewarded) + مطالبة النقاط من السيرفر =====
+    const MONETAG_ZONE = '12431175';
+    let supportAdBusy = false;
+    function monetagShow() { return window['show_' + MONETAG_ZONE]; }
+    async function claimAdPoints() {
+        await apiReady;
+        const r = await fetch(`${API_BASE_URL}/api/ads/reward`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: tg.initData || '' })
         });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.success) throw data;
+        const el = document.getElementById('stat-points');
+        if (el && data.points != null) el.innerText = formatNumber(data.points);
+        return data;
+    }
+    async function playSupportAd() {
+        if (supportAdBusy) return;
+        const show = monetagShow();
+        if (typeof show !== 'function') { tg.showAlert('الإعلان لسه بيتحمّل، جرّب تاني بعد ثواني.'); return; }
+        supportAdBusy = true;
+        try {
+            const ymid = tg.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : undefined;
+            await show({ type: 'end', ymid });
+            try {
+                const data = await claimAdPoints();
+                tg.showAlert(`شكراً لدعمك 💙 تمت إضافة ${data.added || 5} نقاط لحسابك 🌟`);
+            } catch (e) {
+                if (e && e.error === 'cooldown') tg.showAlert(`شكراً لدعمك 💙 استنى ${e.retry_after || 60} ثانية قبل الإعلان الجاي عشان النقاط تتضاف.`);
+                else if (e && e.error === 'daily_cap') tg.showAlert('شكراً لدعمك 💙 وصلت لحد نقاط الإعلانات النهاردة، ارجع بكرة.');
+                else tg.showAlert('شكراً لدعمك 💙 النقاط هتتزامن مع حسابك أول ما السيرفر يرد.');
+            }
+        } catch (e) {
+            tg.showAlert('لم يتوفر إعلان الآن، حاول مرة أخرى لاحقًا.');
+        } finally {
+            supportAdBusy = false;
+            try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch (e) {}
+        }
+    }
+    try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch (e) {}
+
+    // ===== شاشتا VIP وسجل القراءة =====
+    function openSheetModal(id) {
+        const m = document.getElementById(id);
+        m.classList.remove('hidden');
+        requestAnimationFrame(() => m.classList.remove('translate-y-full'));
+    }
+    function openVipModal() { try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {} openSheetModal('vip-modal'); }
+    function openBotVip() {
+        const url = 'https://t.me/manga_kbot?start=vip';
+        try { tg.openTelegramLink(url); } catch(e) { window.open(url, '_blank'); }
+    }
+    async function openHistoryModal() {
+        try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {}
+        openSheetModal('history-modal');
+        const box = document.getElementById('history-content');
+        if (!currentUser.id) { box.innerHTML = '<p class="text-center text-gray-500 py-10">افتح التطبيق من داخل البوت عشان تشوف سجل قراءتك.</p>'; return; }
+        box.innerHTML = '<div class="flex flex-col items-center justify-center py-16 text-red-500"><div class="w-10 h-10 border-4 border-red-500/30 border-t-red-500 rounded-full animate-spin mb-3"></div><p class="font-bold">جاري تحميل سجل القراءة...</p></div>';
+        try {
+            await apiReady;
+            const r = await fetch(`${API_BASE_URL}/api/user/${currentUser.id}/history`);
+            const data = await r.json();
+            const items = (data && data.history) || [];
+            if (!items.length) { box.innerHTML = '<p class="text-center text-gray-500 py-10">📭 سجلك فاضي، لسه مقرأتش أي عمل.</p>'; return; }
+            box.innerHTML = '<div class="space-y-3">' + items.map(h => `
+                <button onclick="openMangaDetails(${h.id})" class="w-full bg-[#130d0f] flex items-center gap-4 p-3 rounded-xl hover:bg-slate-800 transition border border-white/5 shadow-sm text-right">
+                    <img src="${h.image_url}" alt="" class="w-14 h-20 rounded-lg object-cover flex-none" onerror="this.src='https://via.placeholder.com/400x600?text=No+Cover'">
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-bold text-white truncate">${String(h.title || '').replace(/</g,'&lt;')}</span>
+                        <span class="block text-xs text-gray-400 mt-1">آخر فصل وصلتله: <b class="text-red-400">${String(h.chapter_number ?? '').replace(/</g,'&lt;')}</b></span>
+                    </span>
+                    <i class="fa-solid fa-chevron-left text-gray-600"></i>
+                </button>`).join('') + '</div>';
+        } catch (e) {
+            box.innerHTML = '<p class="text-center text-gray-500 py-10">تعذر تحميل السجل دلوقتي، جرّب تاني.</p>';
+        }
     }
 
         let allMangasData = []; 
@@ -1411,11 +1523,11 @@ function openMyList() {
     document.body.style.overflow = '';
     { const ms = document.getElementById('more-sheet'); if (ms) { ms.classList.remove('show'); ms.classList.add('hidden'); } }
     document.getElementById('search-modal').classList.add('opacity-0');
-    ['profile-modal', 'list-modal', 'browse-modal', 'community-modal'].forEach(id =>
+    ['profile-modal', 'list-modal', 'browse-modal', 'community-modal', 'vip-modal', 'history-modal'].forEach(id =>
         document.getElementById(id).classList.add('translate-y-full'));
     comm.opened = false; clearInterval(comm.timer);
     setTimeout(() => {
-        ['search-modal', 'profile-modal', 'list-modal', 'browse-modal', 'community-modal'].forEach(id =>
+        ['search-modal', 'profile-modal', 'list-modal', 'browse-modal', 'community-modal', 'vip-modal', 'history-modal'].forEach(id =>
             document.getElementById(id).classList.add('hidden'));
     }, 300);
     clearBrowseHash();
