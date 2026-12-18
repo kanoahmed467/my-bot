@@ -991,7 +991,7 @@ main{overflow-x:clip}
         <div class="bg-[#130d0f] border border-white/10 rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl">
             <div class="text-5xl mb-3">📺</div>
             <h3 class="text-xl font-black text-white mb-2">وقفة إعلان قصيرة</h3>
-            <p id="adgate-text" class="text-sm text-gray-300 leading-relaxed mb-5">شاهد إعلانًا واحدًا ويتفتح لك 5 فصول و20 دقيقة قراءة، وبعدها ارجع للبوت وكمّل من نفس المكان.</p>
+            <p id="adgate-text" class="text-sm text-gray-300 leading-relaxed mb-5">شاهد إعلانًا واحدًا ويتفتح لك 5 فصول تقرأهم وقت ما تحب، من غير عدّاد وقت. بعد الإعلان ارجع للبوت وكمّل من نفس المكان.</p>
             <button id="adgate-watch-btn" onclick="playAdGateAd()" class="w-full bg-gradient-to-r from-red-600 to-rose-600 text-white font-black py-3.5 rounded-xl shadow-lg active:scale-95 transition mb-3">📺 شاهد إعلان وكمّل</button>
             <button onclick="openBotVip()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-black font-black py-3.5 rounded-xl shadow-lg active:scale-95 transition mb-3">👑 VIP بدون إعلانات — 100 نجمة</button>
             <button onclick="closeAdGate()" class="w-full bg-white/10 text-gray-300 font-bold py-3 rounded-xl">إغلاق</button>
@@ -1052,7 +1052,7 @@ main{overflow-x:clip}
 
     // ===== 📺 بوابة الإعلان v48.42: تحدي سيرفر + نفس إعلان Monetag + مطالبة فتح =====
     let adGateBusy = false;
-    function openAdGate() { document.getElementById('adgate-modal')?.classList.remove('hidden'); }
+    function openAdGate() { location.href = 'ads.html'; }
     function closeAdGate() { document.getElementById('adgate-modal')?.classList.add('hidden'); }
     async function adGatePost(path, extra) {
         await apiReady;
@@ -1080,11 +1080,12 @@ main{overflow-x:clip}
             await show({ type: 'end', ymid });
             const data = await adGatePost('/api/ads/gate/claim', { challenge: start.challenge });
             if (txt) txt.innerText = '✅ تم الفتح! ارجع للبوت ودوس «كمّل بعد الإعلان».';
-            tg.showAlert(`✅ تم الفتح يا بطل! بقى عندك ${data.credits ?? 5} فصول وفتح مؤقت شغال. ارجع للبوت وكمّل.`);
+            tg.showAlert(`✅ تم الفتح يا بطل! بقى عندك ${data.credits ?? 5} فصول. ارجع للبوت وكمّل قراءة.`);
             setTimeout(() => { try { tg.close(); } catch (e) { closeAdGate(); } }, 600);
         } catch (e) {
             if (e && e.error === 'cooldown') tg.showAlert(`استنى ${e.retry_after || 45} ثانية قبل إعلان البوابة الجاي.`);
             else if (e && e.error === 'daily_cap') tg.showAlert('وصلت لحد إعلانات البوابة النهاردة، ارجع بكرة أو اشترك VIP بدون إعلانات.');
+            else if (e && e.error === 'credits_full') tg.showAlert(`رصيدك مليان أصلًا: عندك ${e.credits ?? 15} فصول. اقرأ شوية وارجع.`);
             else if (e && e.error === 'too_fast') tg.showAlert('الإعلان مكملش، جرّب تاني وسيبه يخلص للآخر.');
             else if (e && e.error === 'invalid_init_data') tg.showAlert('افتح التطبيق من داخل البوت عشان الفتح يتسجل على حسابك.');
             else tg.showAlert('لم يتوفر إعلان الآن أو الشبكة وقعت، جرّب تاني بعد شوية. مش هتتحبس.');

@@ -466,9 +466,16 @@
               gateStart = await gatePost('/api/ads/gate/start');
             } catch (error) {
               console.warn('Gate start:', error);
-              statusEl.textContent = error.data?.error === 'invalid_init_data'
+              const startCode = error.data?.error;
+              statusEl.textContent = startCode === 'invalid_init_data'
                 ? 'افتح الصفحة من البوت داخل تيليجرام عشان الفتح يتسجل على حسابك.'
-                : 'ما قدرناش نجهز الإعلان دلوقتي. جرّب تاني بعد شوية.';
+                : startCode === 'cooldown'
+                  ? `استنى ${format.format(Number(error.data.retry_after) || 45)} ثانية قبل الإعلان الجاي، وبعدين جرّب تاني.`
+                  : startCode === 'daily_cap'
+                    ? 'وصلت لحد إعلانات النهاردة. ارجع بكرة.'
+                    : startCode === 'credits_full'
+                      ? `رصيدك مليان أصلًا: عندك ${format.format(Number(error.data.credits) || 15)} فصول. اقرأ شوية وارجع.`
+                      : 'ما قدرناش نجهز الإعلان دلوقتي. جرّب تاني بعد شوية.';
               return;
             }
             if (gateStart.is_vip) {
