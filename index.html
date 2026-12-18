@@ -792,10 +792,11 @@ main{overflow-x:clip}
             <div class="bg-[#130d0f] border border-yellow-500/30 rounded-2xl p-6 text-center shadow-lg">
                 <i class="fa-solid fa-crown text-4xl text-yellow-500 mb-3"></i>
                 <h3 class="text-xl font-black text-white mb-2">عضوية VIP 💎</h3>
-                <p class="text-sm text-gray-400 leading-relaxed">ادعم سبيد مانجا بـ <b class="text-yellow-400">50 نجمة تيليجرام أو أكثر</b> وتتفعل عضوية VIP في حسابك تلقائيًا فور الدفع.</p>
+                <p class="text-sm text-gray-400 leading-relaxed">ادعم سبيد مانجا بـ <b class="text-yellow-400">100 نجمة تيليجرام</b> وتتفعل عضوية VIP بدون إعلانات في حسابك تلقائيًا فور الدفع.</p>
             </div>
             <div class="bg-[#130d0f] border border-white/5 rounded-2xl p-5 space-y-3">
                 <h4 class="font-black text-white">مميزات VIP</h4>
+                <p class="text-sm text-gray-300"><i class="fa-solid fa-ban text-red-400 ml-2"></i>بدون إعلانات وبوابات إعلان نهائيًا</p>
                 <p class="text-sm text-gray-300"><i class="fa-solid fa-download text-red-400 ml-2"></i>تحميل الفصول بجودات عالية HD وFHD الفائقة</p>
                 <p class="text-sm text-gray-300"><i class="fa-solid fa-layer-group text-red-400 ml-2"></i>دمج المجلدات وتحميلها دفعة واحدة</p>
                 <p class="text-sm text-gray-300"><i class="fa-solid fa-gem text-red-400 ml-2"></i>شارة ورتبة VIP 💎 جنب اسمك في المجتمع والتعليقات</p>
@@ -804,7 +805,7 @@ main{overflow-x:clip}
             <div class="bg-[#130d0f] border border-white/5 rounded-2xl p-5 space-y-2">
                 <h4 class="font-black text-white mb-1">باقات الدعم بالنجوم ⭐</h4>
                 <p class="text-sm text-gray-400">⭐ 1 نجمة &nbsp;•&nbsp; 🌟 10 نجوم &nbsp;•&nbsp; ✨ 20 نجمة</p>
-                <p class="text-sm text-gray-200">🔥 <b>50 نجمة (+VIP 💎)</b> &nbsp;•&nbsp; 👑 <b>100 نجمة (+VIP 💎)</b></p>
+                <p class="text-sm text-gray-200">🔥 <b>50 نجمة (دعم بالنقاط)</b> &nbsp;•&nbsp; 👑 <b>100 نجمة (+VIP بدون إعلانات 💎)</b></p>
             </div>
             <button onclick="openBotVip()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-black font-black py-4 rounded-xl shadow-lg active:scale-95 transition">
                 <i class="fa-solid fa-crown ml-2"></i>اشترك في VIP من البوت
@@ -985,6 +986,18 @@ main{overflow-x:clip}
     </div>
 </div>
 
+    <!-- 📺 بوابة الإعلان v48.42: نفس إعلان Monetag المكافئ الحالي -->
+    <div id="adgate-modal" class="hidden fixed inset-0 z-[200] bg-black/85 flex items-center justify-center p-4">
+        <div class="bg-[#130d0f] border border-white/10 rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl">
+            <div class="text-5xl mb-3">📺</div>
+            <h3 class="text-xl font-black text-white mb-2">وقفة إعلان قصيرة</h3>
+            <p id="adgate-text" class="text-sm text-gray-300 leading-relaxed mb-5">شاهد إعلانًا واحدًا ويتفتح لك 5 فصول و20 دقيقة قراءة، وبعدها ارجع للبوت وكمّل من نفس المكان.</p>
+            <button id="adgate-watch-btn" onclick="playAdGateAd()" class="w-full bg-gradient-to-r from-red-600 to-rose-600 text-white font-black py-3.5 rounded-xl shadow-lg active:scale-95 transition mb-3">📺 شاهد إعلان وكمّل</button>
+            <button onclick="openBotVip()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-black font-black py-3.5 rounded-xl shadow-lg active:scale-95 transition mb-3">👑 VIP بدون إعلانات — 100 نجمة</button>
+            <button onclick="closeAdGate()" class="w-full bg-white/10 text-gray-300 font-bold py-3 rounded-xl">إغلاق</button>
+        </div>
+    </div>
+
     <!-- السكربتات الأساسية -->
     <!-- السكربتات الأساسية -->
     <script src="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js"></script>
@@ -1036,6 +1049,54 @@ main{overflow-x:clip}
         }
     }
     try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch (e) {}
+
+    // ===== 📺 بوابة الإعلان v48.42: تحدي سيرفر + نفس إعلان Monetag + مطالبة فتح =====
+    let adGateBusy = false;
+    function openAdGate() { document.getElementById('adgate-modal')?.classList.remove('hidden'); }
+    function closeAdGate() { document.getElementById('adgate-modal')?.classList.add('hidden'); }
+    async function adGatePost(path, extra) {
+        await apiReady;
+        const r = await fetch(`${API_BASE_URL}${path}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: tg.initData || '', ...(extra || {}) })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.success) throw data;
+        return data;
+    }
+    async function playAdGateAd() {
+        if (adGateBusy) return;
+        const btn = document.getElementById('adgate-watch-btn');
+        const txt = document.getElementById('adgate-text');
+        const show = monetagShow();
+        if (typeof show !== 'function') { tg.showAlert('الإعلان لسه بيتحمّل، جرّب تاني بعد ثواني.'); return; }
+        adGateBusy = true;
+        if (btn) { btn.disabled = true; btn.innerText = '⏳ جاري تجهيز الإعلان...'; }
+        try {
+            const start = await adGatePost('/api/ads/gate/start');
+            if (start.is_vip) { tg.showAlert('👑 انت VIP بدون إعلانات أصلًا، ارجع للبوت وكمّل قراءة.'); closeAdGate(); return; }
+            const ymid = tg.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : undefined;
+            await show({ type: 'end', ymid });
+            const data = await adGatePost('/api/ads/gate/claim', { challenge: start.challenge });
+            if (txt) txt.innerText = '✅ تم الفتح! ارجع للبوت ودوس «كمّل بعد الإعلان».';
+            tg.showAlert(`✅ تم الفتح يا بطل! بقى عندك ${data.credits ?? 5} فصول وفتح مؤقت شغال. ارجع للبوت وكمّل.`);
+            setTimeout(() => { try { tg.close(); } catch (e) { closeAdGate(); } }, 600);
+        } catch (e) {
+            if (e && e.error === 'cooldown') tg.showAlert(`استنى ${e.retry_after || 45} ثانية قبل إعلان البوابة الجاي.`);
+            else if (e && e.error === 'daily_cap') tg.showAlert('وصلت لحد إعلانات البوابة النهاردة، ارجع بكرة أو اشترك VIP بدون إعلانات.');
+            else if (e && e.error === 'too_fast') tg.showAlert('الإعلان مكملش، جرّب تاني وسيبه يخلص للآخر.');
+            else if (e && e.error === 'invalid_init_data') tg.showAlert('افتح التطبيق من داخل البوت عشان الفتح يتسجل على حسابك.');
+            else tg.showAlert('لم يتوفر إعلان الآن أو الشبكة وقعت، جرّب تاني بعد شوية. مش هتتحبس.');
+        } finally {
+            adGateBusy = false;
+            if (btn) { btn.disabled = false; btn.innerText = '📺 شاهد إعلان وكمّل'; }
+            try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch (e) {}
+        }
+    }
+    try {
+        if (new URLSearchParams(location.search).get('adgate') === '1') openAdGate();
+    } catch (e) {}
 
     // ===== شاشتا VIP وسجل القراءة =====
     function openSheetModal(id) {
