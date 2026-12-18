@@ -1112,7 +1112,7 @@ main{overflow-x:clip}
         } catch (e) {
             if (e && e.error === 'cooldown') tg.showAlert(`استنى ${e.retry_after || 45} ثانية قبل إعلان البوابة الجاي.`);
             else if (e && e.error === 'daily_cap') tg.showAlert('وصلت لحد إعلانات البوابة النهاردة، ارجع بكرة أو اشترك VIP بدون إعلانات.');
-            else if (e && e.error === 'credits_full') tg.showAlert(`رصيدك مليان أصلًا: عندك ${e.credits ?? 15} فصول. اقرأ شوية وارجع.`);
+            else if (e && e.error === 'credits_full') tg.showAlert(`رصيدك مليان أصلًا: عندك ${e.credits ?? 100} فصول. اقرأ شوية وارجع.`);
             else if (e && e.error === 'too_fast') tg.showAlert('الإعلان مكملش، جرّب تاني وسيبه يخلص للآخر.');
             else if (e && e.error === 'invalid_init_data') tg.showAlert('افتح التطبيق من داخل البوت عشان الفتح يتسجل على حسابك.');
             else tg.showAlert('لم يتوفر إعلان الآن أو الشبكة وقعت، جرّب تاني بعد شوية. مش هتتحبس.');

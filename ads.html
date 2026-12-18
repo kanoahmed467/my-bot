@@ -502,7 +502,7 @@
                   : startCode === 'daily_cap'
                     ? 'وصلت لحد إعلانات النهاردة. ارجع بكرة.'
                     : startCode === 'credits_full'
-                      ? `رصيدك مليان أصلًا: عندك ${format.format(Number(error.data.credits) || 15)} فصول. اقرأ شوية وارجع.`
+                      ? `رصيدك مليان أصلًا: عندك ${format.format(Number(error.data.credits) || 100)} فصول. اقرأ شوية وارجع.`
                       : 'ما قدرناش نجهز الإعلان دلوقتي. جرّب تاني بعد شوية.';
               return;
             }
