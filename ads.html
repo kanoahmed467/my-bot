@@ -402,6 +402,14 @@
         return data;
       }
 
+      // 📊 إحصائيات المالك: أحداث حقيقية فقط، والاشتباه في مانع إعلانات ليس إثباتًا.
+      function reportAdEvent(event, reason, detail) {
+        if (!canClaim) return;
+        void gatePost('/api/ads/event', {
+          event, reason: reason || '', source: 'ads_page', detail: detail || ''
+        }).catch(() => { /* الإحصائيات لا تعطّل الإعلان أبدًا. */ });
+      }
+
       async function claimGate(challenge) {
         try {
           return await gatePost('/api/ads/gate/claim', { challenge });
@@ -424,12 +432,23 @@
       }
 
       async function showRegularAd() {
+        const startedAt = Date.now();
         try {
           const show = getMonetag();
-          if (typeof show !== 'function') throw new Error('Monetag unavailable');
+          if (typeof show !== 'function') {
+            // سكريبت Monetag لم يحمّل: مؤشر اشتباه مانع إعلانات/DNS، لا إثبات.
+            reportAdEvent('script_missing', 'monetag_not_loaded');
+            throw new Error('Monetag unavailable');
+          }
           await show({ type: 'end', ymid });
         } catch (error) {
           console.warn('Monetag:', error);
+          const elapsed = Date.now() - startedAt;
+          if (elapsed < 3000) {
+            reportAdEvent('suspected_blocker', 'instant_fail', 'ms=' + elapsed);
+          } else {
+            reportAdEvent('ad_failed', 'monetag_error', 'ms=' + elapsed);
+          }
           if (!adsgram) throw error;
           await adsgram.show();
         }
@@ -437,8 +456,17 @@
 
       async function showSpecialOffer() {
         const show = getMonetag();
-        if (typeof show !== 'function') throw new Error('Popup unavailable');
-        await show('pop');
+        if (typeof show !== 'function') {
+          reportAdEvent('script_missing', 'monetag_not_loaded', 'popup');
+          throw new Error('Popup unavailable');
+        }
+        try {
+          await show('pop');
+        } catch (error) {
+          // فشل العرض الخاص يُسجل لإحصائيات المالك من غير تغيير أي سلوك ظاهر.
+          reportAdEvent('support_failed', 'popup_error', 'popup');
+          throw error;
+        }
       }
 
       function setBusy(activeButton) {
@@ -577,7 +605,16 @@
         }).catch(() => { /* الحالة اختيارية، زر الإعلان شغال عادي. */ });
       }
 
-      if (canClaim) preload();
+      if (canClaim) {
+        reportAdEvent('page_open');
+        // بعد مهلة تحميل معقولة: غياب دالة Monetag مؤشر اشتباه مانع/DNS.
+        setTimeout(() => {
+          if (typeof getMonetag() !== 'function') {
+            reportAdEvent('script_missing', 'monetag_not_loaded', 'on_load');
+          }
+        }, 6000);
+        preload();
+      }
       else statusEl.textContent = 'افتح الصفحة من البوت داخل تيليجرام عشان تكسب نقاط.';
     });
   </script>
