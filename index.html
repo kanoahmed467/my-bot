@@ -26,8 +26,6 @@ var ESC={"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"};
 window.rankHtml=function(r){r=String(r==null?"":r);var ic="fa-medal";for(var k in RK){if(r.indexOf(k)>-1){ic=RK[k];break}}return '<i class="fa-solid '+ic+' rk-ico"></i> '+stripEmo(r).replace(/[&<>"']/g,function(c){return ESC[c]})};})();
 </script>
 
-<!-- مكتبة إعلانات Monetag -->
-<script src="https://libtl.com/sdk.js" data-zone="12431175" data-sdk="show_12431175"></script>
 
 
 
@@ -658,9 +656,6 @@ main{overflow-x:clip}
             <button id="admin-more-btn" class="more-row hidden" onclick="closeMore(); openAdminPanel();">
                 <span class="ico"><i class="fa-solid fa-crown"></i></span><span class="lbl">لوحة المالك<small>إدارة التطبيق</small></span><i class="fa-solid fa-chevron-left"></i>
             </button>
-            <button id="adstats-more-btn" class="more-row hidden" onclick="closeMore(); openAdStats();">
-                <span class="ico"><i class="fa-solid fa-chart-line"></i></span><span class="lbl">إحصائيات الإعلانات<small>اليوم والشهر ومن يشاهد الآن</small></span><i class="fa-solid fa-chevron-left"></i>
-            </button>
             <!-- ميزة جديدة؟ انسخ زر more-row وغيّر الأيقونة والاسم والدالة -->
         </div>
         <p class="more-foot">Speed Manga</p>
@@ -762,12 +757,6 @@ main{overflow-x:clip}
                 <!-- أزرار التحكم السفلية -->
                 <<!-- أزرار التحكم السفلية -->
             <div class="space-y-3">
-                <!-- الزر الجديد الخاص بالإعلانات -->
-                <button onclick="playSupportAd()" class="w-full bg-[#130d0f] flex items-center justify-between p-4 rounded-xl hover:bg-slate-800 transition border border-green-500/30 shadow-sm">
-                    <div class="flex items-center gap-4 text-green-400"><i class="fa-solid fa-play-circle text-xl w-6"></i> <span class="font-semibold text-white">شاهد إعلان (دعم/نقاط)</span></div>
-                    <i class="fa-solid fa-chevron-left text-gray-600"></i>
-                </button>
-
                 <button onclick="openVipModal()" class="w-full bg-[#130d0f] flex items-center justify-between p-4 rounded-xl hover:bg-slate-800 transition border border-white/5 shadow-sm">
                         <div class="flex items-center gap-4 text-yellow-500"><i class="fa-solid fa-crown text-xl w-6"></i> <span class="font-semibold text-white">الترقية لـ VIP</span></div>
                         <i class="fa-solid fa-chevron-left text-gray-600"></i>
@@ -795,11 +784,10 @@ main{overflow-x:clip}
             <div class="bg-[#130d0f] border border-yellow-500/30 rounded-2xl p-6 text-center shadow-lg">
                 <i class="fa-solid fa-crown text-4xl text-yellow-500 mb-3"></i>
                 <h3 class="text-xl font-black text-white mb-2">عضوية VIP 💎</h3>
-                <p class="text-sm text-gray-400 leading-relaxed">ادعم سبيد مانجا بـ <b class="text-yellow-400">100 نجمة تيليجرام</b> وتتفعل عضوية VIP بدون إعلانات في حسابك تلقائيًا فور الدفع.</p>
+                <p class="text-sm text-gray-400 leading-relaxed">ادعم سبيد مانجا بـ <b class="text-yellow-400">100 نجمة تيليجرام</b> وتتفعل عضوية VIP في حسابك تلقائيًا فور الدفع.</p>
             </div>
             <div class="bg-[#130d0f] border border-white/5 rounded-2xl p-5 space-y-3">
                 <h4 class="font-black text-white">مميزات VIP</h4>
-                <p class="text-sm text-gray-300"><i class="fa-solid fa-ban text-red-400 ml-2"></i>بدون إعلانات وبوابات إعلان نهائيًا</p>
                 <p class="text-sm text-gray-300"><i class="fa-solid fa-download text-red-400 ml-2"></i>تحميل الفصول بجودات عالية HD وFHD الفائقة</p>
                 <p class="text-sm text-gray-300"><i class="fa-solid fa-layer-group text-red-400 ml-2"></i>دمج المجلدات وتحميلها دفعة واحدة</p>
                 <p class="text-sm text-gray-300"><i class="fa-solid fa-gem text-red-400 ml-2"></i>شارة ورتبة VIP 💎 جنب اسمك في المجتمع والتعليقات</p>
@@ -808,7 +796,7 @@ main{overflow-x:clip}
             <div class="bg-[#130d0f] border border-white/5 rounded-2xl p-5 space-y-2">
                 <h4 class="font-black text-white mb-1">باقات الدعم بالنجوم ⭐</h4>
                 <p class="text-sm text-gray-400">⭐ 1 نجمة &nbsp;•&nbsp; 🌟 10 نجوم &nbsp;•&nbsp; ✨ 20 نجمة</p>
-                <p class="text-sm text-gray-200">🔥 <b>50 نجمة (دعم بالنقاط)</b> &nbsp;•&nbsp; 👑 <b>100 نجمة (+VIP بدون إعلانات 💎)</b></p>
+                <p class="text-sm text-gray-200">🔥 <b>50 نجمة (دعم بالنقاط)</b> &nbsp;•&nbsp; 👑 <b>100 نجمة (+VIP 💎)</b></p>
             </div>
             <button onclick="openBotVip()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-black font-black py-4 rounded-xl shadow-lg active:scale-95 transition">
                 <i class="fa-solid fa-crown ml-2"></i>اشترك في VIP من البوت
@@ -990,37 +978,6 @@ main{overflow-x:clip}
 </div>
 
 
-    <!-- 📊 إحصائيات إعلانات المالك v48.42 -->
-    <div id="adstats-modal" class="fixed inset-0 h-[100dvh] w-full z-[150] bg-[#0a0708] hidden flex flex-col">
-        <div class="flex-none p-4 flex items-center justify-between border-b border-white/5 bg-[#0e0a0b] shadow-md z-10">
-            <button onclick="closeAdStats()" class="text-gray-400 hover:text-white p-2" aria-label="رجوع">
-                <i class="fa-solid fa-arrow-right text-xl"></i>
-            </button>
-            <h2 class="text-lg font-bold text-gray-200">📊 إحصائيات الإعلانات</h2>
-            <button onclick="loadAdStats()" class="text-gray-400 hover:text-white p-2" aria-label="تحديث">
-                <i class="fa-solid fa-rotate text-lg"></i>
-            </button>
-        </div>
-        <div id="adstats-content" class="flex-1 min-h-0 overflow-y-auto w-full scrollable-modal">
-            <div class="max-w-3xl mx-auto w-full p-4 md:p-8 pb-32 text-gray-300 text-sm leading-relaxed">
-                <p class="text-center text-gray-500 py-10">جاري التحميل…</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- 📺 بوابة الإعلان v48.42: نفس إعلان Monetag المكافئ الحالي -->
-    <div id="adgate-modal" class="hidden fixed inset-0 z-[200] bg-black/85 flex items-center justify-center p-4">
-        <div class="bg-[#130d0f] border border-white/10 rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl">
-            <div class="text-5xl mb-3">📺</div>
-            <h3 class="text-xl font-black text-white mb-2">وقفة إعلان قصيرة</h3>
-            <p id="adgate-text" class="text-sm text-gray-300 leading-relaxed mb-5">شاهد إعلانًا واحدًا ويتفتح لك 5 فصول تقرأهم وقت ما تحب، من غير عدّاد وقت. شاهد الإعلان للآخر، وبعدين ارجع للبوت ودوس «كمّل بعد الإعلان».</p>
-            <button id="adgate-adbox-btn" onclick="playAdBoxGate()" class="w-full bg-gradient-to-r from-red-600 to-rose-600 text-white font-black py-3.5 rounded-xl shadow-lg active:scale-95 transition mb-3">📺 شاهد الإعلان وكمّل</button>
-            <button id="adgate-watch-btn" onclick="playAdGateAd()" class="w-full bg-white/10 text-gray-200 font-bold py-3 rounded-xl active:scale-95 transition mb-3">🔁 إعلان بديل لو الأول ما اشتغلش</button>
-            <button onclick="openBotVip()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-black font-black py-3.5 rounded-xl shadow-lg active:scale-95 transition mb-3">👑 VIP بدون إعلانات — 100 نجمة</button>
-            <button onclick="closeAdGate()" class="w-full bg-white/10 text-gray-300 font-bold py-3 rounded-xl">إغلاق</button>
-        </div>
-    </div>
-
     <!-- السكربتات الأساسية -->
     <!-- السكربتات الأساسية -->
     <script src="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js"></script>
@@ -1030,241 +987,6 @@ main{overflow-x:clip}
     try { tg.disableVerticalSwipes(); } catch(e) {} 
     try { tg.setHeaderColor('#0e0a0b'); } catch(e) {}
     try { tg.setBackgroundColor('#0a0708'); } catch(e) {}
-
-    // ===== إعلان الدعم Monetag (Rewarded) + مطالبة النقاط من السيرفر =====
-    const MONETAG_ZONE = '12431175';
-    let supportAdBusy = false;
-    function monetagShow() { return window['show_' + MONETAG_ZONE]; }
-    async function claimAdPoints() {
-        await apiReady;
-        const r = await fetch(`${API_BASE_URL}/api/ads/reward`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: tg.initData || '' })
-        });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || !data.success) throw data;
-        const el = document.getElementById('stat-points');
-        if (el && data.points != null) el.innerText = formatNumber(data.points);
-        return data;
-    }
-    async function playSupportAd() {
-        if (supportAdBusy) return;
-        const show = monetagShow();
-        if (typeof show !== 'function') { reportAdEvent('script_missing', 'monetag_not_loaded', 'support'); tg.showAlert('الإعلان لسه بيتحمّل، جرّب تاني بعد ثواني.'); return; }
-        supportAdBusy = true;
-        const supportStartedAt = Date.now();
-        try {
-            const ymid = tg.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : undefined;
-            await show({ type: 'end', ymid });
-            try {
-                const data = await claimAdPoints();
-                tg.showAlert(`شكراً لدعمك 💙 تمت إضافة ${data.added || 5} نقاط لحسابك 🌟`);
-            } catch (e) {
-                if (e && e.error === 'cooldown') tg.showAlert(`شكراً لدعمك 💙 استنى ${e.retry_after || 60} ثانية قبل الإعلان الجاي عشان النقاط تتضاف.`);
-                else if (e && e.error === 'daily_cap') tg.showAlert('شكراً لدعمك 💙 وصلت لحد نقاط الإعلانات النهاردة، ارجع بكرة.');
-                else tg.showAlert('شكراً لدعمك 💙 النقاط هتتزامن مع حسابك أول ما السيرفر يرد.');
-            }
-        } catch (e) {
-            // فشل إعلان الدعم يُسجل لإحصائيات المالك؛ الفشل الفوري اشتباه مانع/DNS.
-            const supportElapsed = Date.now() - supportStartedAt;
-            if (supportElapsed < 3000) reportAdEvent('suspected_blocker', 'instant_fail', 'support', 'ms=' + supportElapsed);
-            else reportAdEvent('support_failed', 'monetag_error', 'support', 'ms=' + supportElapsed);
-            tg.showAlert('لم يتوفر إعلان الآن، حاول مرة أخرى لاحقًا.');
-        } finally {
-            supportAdBusy = false;
-            try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch (e) {}
-        }
-    }
-    try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch (e) {}
-
-    // ===== 📺 بوابة الإعلان v48.42: تحدي سيرفر + نفس إعلان Monetag + مطالبة فتح =====
-    let adGateBusy = false;
-    function openAdGate() { location.href = 'ads.html'; }
-    function closeAdGate() { document.getElementById('adgate-modal')?.classList.add('hidden'); }
-    async function adGatePost(path, extra) {
-        await apiReady;
-        const r = await fetch(`${API_BASE_URL}${path}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: tg.initData || '', ...(extra || {}) })
-        });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || !data.success) throw data;
-        return data;
-    }
-    const AD_BOX_URL = 'https://t.me/AdBoxApp/ads?startapp=TjJOWjLQ';
-    async function playAdBoxGate() {
-        if (adGateBusy) return;
-        const btn = document.getElementById('adgate-adbox-btn');
-        const txt = document.getElementById('adgate-text');
-        adGateBusy = true;
-        if (btn) { btn.disabled = true; btn.innerText = '⏳ جاري تجهيز الإعلان...'; }
-        try {
-            const start = await adGatePost('/api/ads/gate/start');
-            if (start.is_vip) { tg.showAlert('👑 انت VIP بدون إعلانات أصلًا، ارجع للبوت وكمّل قراءة.'); closeAdGate(); return; }
-            if (txt) txt.innerText = '📺 شاهد الإعلان للآخر، وبعدين ارجع للبوت ودوس «كمّل بعد الإعلان» ويتضاف لك 5 فصول.';
-            try { tg.openTelegramLink(AD_BOX_URL); } catch (e) { location.href = AD_BOX_URL; }
-        } catch (e) {
-            if (e && e.error === 'cooldown') tg.showAlert(`استنى ${e.retry_after || 45} ثانية قبل إعلان البوابة الجاي، عشان ما تشاهدش على الفاضي.`);
-            else if (e && e.error === 'daily_cap') tg.showAlert('وصلت لحد إعلانات البوابة النهاردة، ارجع بكرة أو اشترك VIP بدون إعلانات.');
-            else if (e && e.error === 'credits_full') tg.showAlert(`رصيدك مليان أصلًا: عندك ${e.credits ?? 100} فصول. ارجع للبوت وكمّل قراءة.`);
-            else if (e && e.error === 'invalid_init_data') tg.showAlert('افتح التطبيق من داخل البوت عشان الفتح يتسجل على حسابك.');
-            else tg.showAlert('تعذر تجهيز الإعلان الآن، جرّب الإعلان البديل أو ارجع بعد شوية. مش هتتحبس.');
-        } finally {
-            adGateBusy = false;
-            if (btn) { btn.disabled = false; btn.innerText = '📺 شاهد الإعلان وكمّل'; }
-        }
-    }
-    async function playAdGateAd() {
-        if (adGateBusy) return;
-        const btn = document.getElementById('adgate-watch-btn');
-        const txt = document.getElementById('adgate-text');
-        const show = monetagShow();
-        if (typeof show !== 'function') { tg.showAlert('الإعلان لسه بيتحمّل، جرّب تاني بعد ثواني.'); return; }
-        adGateBusy = true;
-        if (btn) { btn.disabled = true; btn.innerText = '⏳ جاري تجهيز الإعلان...'; }
-        try {
-            const start = await adGatePost('/api/ads/gate/start');
-            if (start.is_vip) { tg.showAlert('👑 انت VIP بدون إعلانات أصلًا، ارجع للبوت وكمّل قراءة.'); closeAdGate(); return; }
-            const ymid = tg.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : undefined;
-            await show({ type: 'end', ymid });
-            const data = await adGatePost('/api/ads/gate/claim', { challenge: start.challenge });
-            if (txt) txt.innerText = '✅ تم الفتح! ارجع للبوت ودوس «كمّل بعد الإعلان».';
-            tg.showAlert(`✅ تم الفتح يا بطل! بقى عندك ${data.credits ?? 5} فصول. ارجع للبوت وكمّل قراءة.`);
-            setTimeout(() => { try { tg.close(); } catch (e) { closeAdGate(); } }, 600);
-        } catch (e) {
-            if (e && e.error === 'cooldown') tg.showAlert(`استنى ${e.retry_after || 45} ثانية قبل إعلان البوابة الجاي.`);
-            else if (e && e.error === 'daily_cap') tg.showAlert('وصلت لحد إعلانات البوابة النهاردة، ارجع بكرة أو اشترك VIP بدون إعلانات.');
-            else if (e && e.error === 'credits_full') tg.showAlert(`رصيدك مليان أصلًا: عندك ${e.credits ?? 100} فصول. اقرأ شوية وارجع.`);
-            else if (e && e.error === 'too_fast') tg.showAlert('الإعلان مكملش، جرّب تاني وسيبه يخلص للآخر.');
-            else if (e && e.error === 'invalid_init_data') tg.showAlert('افتح التطبيق من داخل البوت عشان الفتح يتسجل على حسابك.');
-            else tg.showAlert('لم يتوفر إعلان الآن أو الشبكة وقعت، جرّب تاني بعد شوية. مش هتتحبس.');
-        } finally {
-            adGateBusy = false;
-            if (btn) { btn.disabled = false; btn.innerText = '🔁 إعلان بديل لو الأول ما اشتغلش'; }
-            try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch (e) {}
-        }
-    }
-    try {
-        if (new URLSearchParams(location.search).get('adgate') === '1') openAdGate();
-    } catch (e) {}
-
-    // 📊 أحداث إعلان من الميني آب + لوحة إحصائيات المالك
-    function reportAdEvent(event, reason, source, detail) {
-        try {
-            adGatePost('/api/ads/event', { event, reason: reason || '', source: source || 'miniapp', detail: detail || '' }).catch(() => {});
-        } catch (e) {}
-    }
-    let adStatsTimer = null;
-    const AD_EVENT_LABELS = {
-        gate_shown: '🚧 ظهرت له البوابة', page_open: '📄 فتح صفحة الإعلان',
-        ad_start: '▶️ بدأ عرض الإعلان', ad_completed: '✅ أكمل الإعلان',
-        ad_failed: '❌ فشل العرض', ad_closed: '🚪 أغلق دون إكمال',
-        blocked: '⛔ مُنع قبل العرض', vip_bypass: '👑 VIP بلا إعلان',
-        suspected_blocker: '🕵️ يُشتبه مانع إعلانات/DNS', script_missing: '🕵️ سكريبت الإعلان لم يحمّل (اشتباه مانع/DNS)',
-        support_completed: '💙 إعلان دعم مكتمل', support_failed: '❌ فشل إعلان دعم'
-    };
-    const AD_REASON_LABELS = {
-        cooldown: '⏳ تهدئة 45 ثانية', daily_cap: '📅 وصل لحد اليوم',
-        credits_full: '📦 رصيده مليان', vip: '👑 VIP بدون إعلانات',
-        suspected_blocker: '🕵️ يُشتبه مانع إعلانات/DNS (اشتباه لا إثبات)',
-        ad_failed: '❌ فشل عرض الإعلان', support_failed: '❌ فشل إعلان دعم/عرض خاص', closed_without_complete: '🚪 أغلق دون إكمال',
-        started_not_completed: '▶️ بدأ ولم يكمل', opened_not_completed: '📄 فتح الصفحة ولم يشاهد',
-        gate_seen_not_opened: '🚧 رأى البوابة ولم يفتح الإعلان',
-        no_credits: 'رصيده خلص', too_fast: 'أقصر من اللازم', expired: 'انتهت صلاحية التحدي',
-        already_used: 'تحدي مستخدم', bad_token: 'تحدي غير صالح',
-        support_cooldown: '⏳ تهدئة نقاط الدعم', support_daily_cap: '📅 حد نقاط الدعم اليومي',
-        monetag_not_loaded: 'سكريبت Monetag لم يحمّل', instant_fail: 'فشل فوري عند العرض'
-    };
-    function escAd(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-    function agoAd(sec) {
-        sec = Math.max(0, Number(sec) || 0);
-        if (sec < 60) return 'منذ ' + sec + ' ث';
-        if (sec < 3600) return 'منذ ' + Math.floor(sec / 60) + ' د';
-        if (sec < 86400) return 'منذ ' + Math.floor(sec / 3600) + ' س';
-        return 'منذ ' + Math.floor(sec / 86400) + ' يوم';
-    }
-    function adStatCard(label, value, sub) {
-        return '<div class="bg-[#130d0f] border border-white/5 rounded-2xl p-4 text-center">' +
-            '<div class="text-2xl font-black text-white">' + escAd(value) + '</div>' +
-            '<div class="text-xs font-bold text-gray-300 mt-1">' + escAd(label) + '</div>' +
-            (sub ? '<div class="text-[11px] text-gray-500 mt-1">' + escAd(sub) + '</div>' : '') + '</div>';
-    }
-    function adPeriodHtml(title, d) {
-        d = d || {};
-        const reasons = Object.entries(d.not_completed_reasons || {}).sort((a, b) => b[1] - a[1]);
-        let h = '<h3 class="text-base font-black text-white mt-6 mb-3">' + escAd(title) + '</h3>';
-        h += '<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">';
-        h += adStatCard('✅ إعلانات مكتملة', d.completed ?? 0);
-        h += adStatCard('👥 أشخاص شاهدوا', d.unique_viewers ?? 0, 'فريدون');
-        h += adStatCard('📄 فتحات صفحة الإعلان', d.opens ?? 0);
-        h += adStatCard('🚧 مرات ظهرت البوابة', d.gate_shown ?? 0);
-        h += adStatCard('▶️ بدء عرض', d.starts ?? 0, 'نسبة إكمال ' + (d.completion_rate ?? 0) + '%');
-        h += adStatCard('❌ فشل عرض', d.failed ?? 0);
-        h += adStatCard('💙 إعلانات دعم مكتملة', d.support_completed ?? 0);
-        h += adStatCard('🕵️ اشتباه مانع/DNS', d.suspected_users ?? 0,
-            (d.suspected_pct_of_reached ?? d.suspected_pct_of_opens ?? 0) + '% ممن وصلوا للإعلان — اشتباه لا إثبات');
-        h += adStatCard('🚫 وصلوا ولم يكملوا', d.reached_not_completed ?? 0, 'أشخاص');
-        h += '</div>';
-        h += '<div class="bg-[#130d0f] border border-white/5 rounded-2xl p-4 mt-3">';
-        h += '<div class="font-black text-white mb-2">ليه ما شافوش الإعلان؟ (آخر سبب مسجل لكل شخص)</div>';
-        h += reasons.length
-            ? reasons.map(([k, v]) => '<div class="flex justify-between py-1 border-b border-white/5 last:border-0"><span>' +
-                escAd(AD_REASON_LABELS[k] || k) + '</span><b class="text-red-400">' + escAd(v) + '</b></div>').join('')
-            : '<p class="text-gray-500">مفيش حد وصل للبوابة ولسه ما كملش في الفترة دي.</p>';
-        h += '</div>';
-        return h;
-    }
-    async function loadAdStats() {
-        const box = document.getElementById('adstats-content');
-        try {
-            const d = await adGatePost('/api/admin/ad-stats');
-            let h = '<div class="max-w-3xl mx-auto w-full p-4 md:p-8 pb-32 text-gray-300 text-sm leading-relaxed">';
-            h += '<p class="text-xs text-gray-500">أرقام حقيقية من أحداث مسجلة في قاعدة البيانات، بتوقيت القاهرة. ' +
-                 'المسجلون في البوت: <b class="text-gray-300">' + escAd(d.registered_users ?? 0) + '</b> — ' +
-                 'أغلبهم مش نشطين يوميًا، فالمهم هو من وصل للبوابة فعلًا. ' +
-                 '«اشتباه مانع/DNS» مؤشرات (سكريبت لم يحمّل/فشل فوري) وليست إثباتًا.</p>';
-            const watching = d.watching_now || [];
-            h += '<h3 class="text-base font-black text-white mt-6 mb-3">🔴 بيشوفوا/فاتحين الإعلان دلوقتي (' + watching.length + ')</h3>';
-            h += '<div class="bg-[#130d0f] border border-white/5 rounded-2xl p-4">';
-            h += watching.length
-                ? watching.map(u => '<div class="flex justify-between py-1 border-b border-white/5 last:border-0"><span>' +
-                    escAd(u.name) + ' <span class="text-gray-500 text-xs">(' + escAd(u.user_id) + ')</span></span><span class="text-xs text-gray-400">' +
-                    escAd(AD_EVENT_LABELS[u.event] || u.event) + ' • ' + agoAd(u.ago_seconds) + '</span></div>').join('')
-                : '<p class="text-gray-500">مفيش حد فاتح صفحة الإعلان في آخر 15 دقيقة.</p>';
-            h += '</div>';
-            h += adPeriodHtml('📅 النهاردة', d.today);
-            h += adPeriodHtml('🗓️ الشهر ده', d.month);
-            const evs = d.latest_events || [];
-            h += '<h3 class="text-base font-black text-white mt-6 mb-3">🕒 أحدث الأحداث</h3>';
-            h += '<div class="bg-[#130d0f] border border-white/5 rounded-2xl p-4">';
-            h += evs.length
-                ? evs.map(e => '<div class="flex justify-between gap-3 py-1.5 border-b border-white/5 last:border-0"><span class="min-w-0">' +
-                    '<b class="text-gray-200">' + escAd(e.name) + '</b> ' + escAd(AD_EVENT_LABELS[e.event] || e.event) +
-                    (e.reason ? ' <span class="text-gray-500 text-xs">(' + escAd(AD_REASON_LABELS[e.reason] || e.reason) + ')</span>' : '') +
-                    '</span><span class="text-xs text-gray-500 flex-none">' + agoAd(e.ago_seconds) + '</span></div>').join('')
-                : '<p class="text-gray-500">لسه مفيش أحداث مسجلة. هتبدأ تتسجل من أول بوابة/فتح صفحة إعلان بعد التركيب.</p>';
-            h += '</div><p class="text-[11px] text-gray-600 mt-4">بتتحدث تلقائيًا كل 15 ثانية وانت فاتح اللوحة.</p></div>';
-            box.innerHTML = h;
-        } catch (e) {
-            box.innerHTML = '<div class="max-w-3xl mx-auto w-full p-4 pb-32"><p class="text-center text-gray-500 py-10">' +
-                (e && e.error === 'owner_only' ? 'اللوحة دي للمالك بس.' :
-                 'تعذر تحميل الإحصائيات. اتأكد إن البوت شغال بالنسخة الجديدة وجرّب تاني.') + '</p></div>';
-        }
-    }
-    function openAdStats() {
-        try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {}
-        document.getElementById('adstats-modal')?.classList.remove('hidden');
-        loadAdStats();
-        clearInterval(adStatsTimer);
-        adStatsTimer = setInterval(loadAdStats, 15000);
-    }
-    function closeAdStats() {
-        document.getElementById('adstats-modal')?.classList.add('hidden');
-        clearInterval(adStatsTimer); adStatsTimer = null;
-    }
-
 
     // ===== شاشتا VIP وسجل القراءة =====
     function openSheetModal(id) {
@@ -1402,8 +1124,6 @@ async function fetchRealtimeUserData() {
         if (dbData.is_owner || String(currentUser.id) === "8313239068") {
                 const admBtn = document.getElementById('admin-more-btn');
                 if (admBtn) admBtn.classList.remove('hidden');
-                const adBtn = document.getElementById('adstats-more-btn');
-                if (adBtn) adBtn.classList.remove('hidden');
             }
 
         // سحب المفضلة
