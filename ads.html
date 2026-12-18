@@ -58,7 +58,7 @@
     h1 { font-size: clamp(1.25rem, 4vw, 1.75rem); line-height: 1.55; }
     h2 { font-size: 1rem; line-height: 1.6; }
 
-    .intro, .hint, .progress-caption, .support-count {
+    .intro, .progress-caption, .support-count {
       color: var(--muted);
       font-size: .8125rem;
     }
@@ -71,7 +71,7 @@
       border-block: 1px solid var(--line);
     }
 
-    .balance, .progress-caption, .offer-meta, .ticket-heading {
+    .balance, .progress-caption, .ticket-heading {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
@@ -147,24 +147,8 @@
     .primary:focus-visible { outline-color: var(--surface); }
     .play-icon { flex: 0 0 16px; }
 
-    .offer {
-      margin-block-start: 18px;
-      padding-block-end: 14px;
-      border-block-end: 1px solid var(--line);
-    }
-
-    .offer-points { color: var(--action); font-size: .8125rem; font-weight: 700; }
-    .hint { margin-block: 3px 9px; }
-
-    .secondary {
-      border-color: var(--action);
-      background: var(--surface);
-      color: var(--action);
-    }
-
     @media (hover: hover) {
-      .primary:not(:disabled):hover,
-      .secondary:not(:disabled):hover { background: var(--canvas); }
+      .primary:not(:disabled):hover { background: var(--canvas); }
     }
 
     .feedback { padding-block-start: 10px; }
@@ -225,18 +209,6 @@
       </div>
     </section>
 
-    <section class="offer" aria-labelledby="offer-title">
-      <div class="offer-meta">
-        <h2 id="offer-title">عرض خاص</h2>
-        <span class="offer-points"><bdi dir="ltr">+10</bdi> نقاط</span>
-      </div>
-      <p class="hint" id="offer-hint">صفحة المعلن هتفتح خارج التطبيق.</p>
-      <button type="button" class="secondary" id="show-popup"
-              aria-describedby="offer-hint" disabled>
-        افتح صفحة العرض
-      </button>
-    </section>
-
     <footer class="feedback">
       <p id="status" class="status" role="status" aria-atomic="true"></p>
       <p id="support-count" class="support-count" hidden></p>
@@ -250,7 +222,6 @@
       tg?.expand();
 
       const adButton = document.getElementById('show-ad');
-      const popupButton = document.getElementById('show-popup');
       const statusEl = document.getElementById('status');
       const balanceEl = document.getElementById('points-balance');
       const dailyEl = document.getElementById('daily');
@@ -369,21 +340,6 @@
         }
       }
 
-      async function claimPoints(kind) {
-        const base = await getApiBase();
-        const response = await fetch(`${base}/api/ads/reward`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ init_data: tg.initData, kind })
-        });
-        const data = await response.json().catch(() => ({}));
-
-        if (!response.ok || !data.success) {
-          throw new Error(data.error || 'claim_failed');
-        }
-        return data;
-      }
-
       // بوابة الإعلان: تحدي من السيرفر قبل العرض، ومطالبة بعده.
       // المطالبة تضيف فصول البوابة ونقاط الدعم المعتادة معًا.
       async function gatePost(path, extra) {
@@ -454,29 +410,10 @@
         }
       }
 
-      async function showSpecialOffer() {
-        const show = getMonetag();
-        if (typeof show !== 'function') {
-          reportAdEvent('script_missing', 'monetag_not_loaded', 'popup');
-          throw new Error('Popup unavailable');
-        }
-        try {
-          await show('pop');
-        } catch (error) {
-          // فشل العرض الخاص يُسجل لإحصائيات المالك من غير تغيير أي سلوك ظاهر.
-          reportAdEvent('support_failed', 'popup_error', 'popup');
-          throw error;
-        }
-      }
-
       function setBusy(activeButton) {
         adButton.disabled = !canClaim || Boolean(activeButton);
-        popupButton.disabled = !canClaim || Boolean(activeButton);
-
-        for (const button of [adButton, popupButton]) {
-          if (button === activeButton) button.setAttribute('aria-busy', 'true');
-          else button.removeAttribute('aria-busy');
-        }
+        if (activeButton) adButton.setAttribute('aria-busy', 'true');
+        else adButton.removeAttribute('aria-busy');
       }
 
       async function runAd(button, kind, show, startMessage, unavailableMessage) {
@@ -523,13 +460,10 @@
 
           statusEl.textContent = 'جاري التحقق من النقاط…';
           try {
-            const data = kind === 'interstitial'
-              ? await claimGate(gateStart.challenge)
-              : await claimPoints(kind);
+            const data = await claimGate(gateStart.challenge);
             renderAccount(data);
 
-            const added = asNumber(
-              kind === 'interstitial' ? data.added_points : data.added);
+            const added = asNumber(data.added_points);
             if (added > 0) {
               supportCount += 1;
               writeLocal('speed_support_ads', String(supportCount));
@@ -544,12 +478,6 @@
                 : 'تم الفتح. ارجع للبوت ودوس «كمّل بعد الإعلان».';
               // رجوع تلقائي للبوت بعد نجاح البوابة، من غير أزرار إضافية.
               setTimeout(() => { try { tg?.close(); } catch { /* noop */ } }, 2500);
-            } else if (added > 0) {
-              statusEl.textContent = `النقاط اللي اتضافت لرصيدك: ${format.format(added)}.`;
-            } else if (added === 0) {
-              statusEl.textContent = 'ما اتضافتش نقاط المرة دي.';
-            } else {
-              statusEl.textContent = 'الطلب اتقبل. راجع رصيدك للتأكد من النقاط.';
             }
           } catch (error) {
             console.warn('Points claim:', error);
@@ -578,12 +506,6 @@
         void runAd(adButton, 'interstitial', showRegularAd,
           'جاري تجهيز الإعلان…',
           'الإعلان مش متاح دلوقتي. جرّب تاني بعد شوية.');
-      });
-
-      popupButton.addEventListener('click', () => {
-        void runAd(popupButton, 'popup', showSpecialOffer,
-          'جاري فتح صفحة العرض…',
-          'العرض مش متاح دلوقتي. جرّب تاني بعد شوية.');
       });
 
       renderSupportCount();
