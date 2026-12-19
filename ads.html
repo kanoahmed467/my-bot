@@ -5,7 +5,7 @@
   <meta name="viewport"
         content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F0F3F0">
-  <title>دعم البوت بالإعلانات</title>
+  <title>اكسب فصولًا بالإعلانات</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +14,7 @@
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <script src="https://libtl.com/sdk.js" data-zone="12431175" data-sdk="show_12431175"></script>
 
   <style>
     /* Design tokens: canvas, surface, ink, muted, divider, action. */
@@ -159,22 +160,22 @@
 <body>
   <main class="screen" aria-labelledby="page-title">
     <header>
-      <h1 id="page-title">دعم البوت بالإعلانات</h1>
-      <p class="intro">شاهد إعلان قصير عشان تساعد في تطوير البوت واستمراره مجانًا للجميع.</p>
+      <h1 id="page-title">اكسب فصولًا بالإعلانات</h1>
+      <p class="intro">عندك 10 فصول مجانية كل يوم، وكل إعلان مكتمل يضيف 20 فصلًا لرصيدك اللي بيتراكم وما بيتصفّرش.</p>
     </header>
 
     <section class="account" aria-labelledby="balance-label">
       <div class="balance">
-        <span class="balance-label" id="balance-label">رصيد نقاطك</span>
+        <span class="balance-label" id="balance-label">فصولك المتاحة اليوم</span>
         <span class="balance-value"><bdi id="points-balance">…</bdi></span>
       </div>
 
       <div class="daily" id="daily" hidden>
         <div class="progress-caption">
-          <span id="daily-label">نقاط الإعلانات اليوم</span>
+          <span id="daily-label">إعلانات اليوم</span>
           <bdi id="daily-total" dir="ltr"></bdi>
         </div>
-        <progress id="daily-progress" max="50" value="0"
+        <progress id="daily-progress" max="5" value="0"
                   aria-labelledby="daily-label"></progress>
       </div>
     </section>
@@ -193,16 +194,16 @@
       <div class="ticket-body">
         <div class="ticket-heading">
           <h2 id="ticket-title">إعلان قصير</h2>
-          <span class="ticket-points">دعم مجاني</span>
+          <span class="ticket-points">+20 فصلًا</span>
         </div>
-        <p class="ticket-copy" id="ad-hint">الدعم اختياري تمامًا، والقراءة والتحميل مجانيان دائمًا.</p>
+        <p class="ticket-copy" id="ad-hint">شاهد الإعلان لحد ما يخلص، وهنضيف 20 فصلًا لرصيدك فورًا. حد الإعلانات 5 في اليوم.</p>
         <button type="button" class="primary" id="show-ad"
                 aria-describedby="ad-hint" disabled>
           <svg class="play-icon" viewBox="0 0 16 16" width="16" height="16"
                aria-hidden="true" focusable="false">
             <path d="M4 2.8v10.4L13 8Z" fill="currentColor"/>
           </svg>
-          شاهد الإعلان
+          شاهد الإعلان واكسب 20 فصلًا
         </button>
       </div>
     </section>
@@ -223,10 +224,16 @@
       const statusEl = document.getElementById('status');
       const balanceEl = document.getElementById('points-balance');
       const supportEl = document.getElementById('support-count');
+      const dailyEl = document.getElementById('daily');
+      const dailyTotalEl = document.getElementById('daily-total');
+      const dailyProgressEl = document.getElementById('daily-progress');
       const format = new Intl.NumberFormat('ar-EG');
       const CONFIG_URL =
         'https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json';
+      const initData = tg?.initData || '';
       const userId = tg?.initDataUnsafe?.user?.id;
+      let lastInfo = null;
+      let busy = false;
 
       function readLocal(key) {
         try { return localStorage.getItem(key); }
@@ -237,82 +244,213 @@
         catch { /* الصفحة تعمل حتى لو التخزين غير متاح. */ }
       }
 
-      const savedCount = Number(readLocal('speed_support_ads'));
-      let supportCount = Number.isSafeInteger(savedCount) && savedCount > 0
-        ? savedCount : 0;
-      function renderSupportCount() {
-        supportEl.hidden = supportCount === 0;
-        supportEl.textContent = supportCount
-          ? `مرات الدعم المسجّلة على الجهاز ده: ${format.format(supportCount)}`
-          : '';
-      }
-
-      // رصيد النقاط الحالي للعرض فقط، كما في التصميم.
-      async function refreshBalance() {
-        if (!userId) { balanceEl.textContent = '—'; return; }
+      let apiBase = readLocal('speed_api_base') || '';
+      const apiReady = (async () => {
         try {
-          let base = readLocal('speed_api_base') || '';
-          try {
-            const cfg = await fetch(CONFIG_URL, { cache: 'no-store' });
-            if (cfg.ok) {
-              const data = await cfg.json();
-              if (typeof data?.api === 'string' && data.api.trim()) {
-                base = data.api.trim().replace(/\/+$/, '');
-                writeLocal('speed_api_base', base);
-              }
+          const cfg = await fetch(CONFIG_URL, { cache: 'no-store' });
+          if (cfg.ok) {
+            const data = await cfg.json();
+            if (typeof data?.api === 'string' && data.api.trim()) {
+              apiBase = data.api.trim().replace(/\/+$/, '');
+              writeLocal('speed_api_base', apiBase);
             }
-          } catch { /* نكمل بالعنوان المحفوظ. */ }
-          const response = await fetch(
-            `${base}/api/user/${encodeURIComponent(String(userId))}`,
-            { cache: 'no-store' }
-          );
-          const data = await response.json();
-          balanceEl.textContent = response.ok && data.success &&
-            Number.isFinite(Number(data.points))
-            ? format.format(Number(data.points)) : 'غير متاح';
-        } catch { balanceEl.textContent = 'غير متاح'; }
+          }
+        } catch { /* نكمل بالعنوان المحفوظ. */ }
+        return apiBase;
+      })();
+
+      async function apiPost(path, extra) {
+        await apiReady;
+        const response = await fetch(`${apiBase}${path}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Telegram-Init-Data': initData
+          },
+          body: JSON.stringify({ init_data: initData, ...(extra || {}) }),
+          cache: 'no-store'
+        });
+        const data = await response.json().catch(() => ({}));
+        return { httpOk: response.ok, data };
       }
 
-      // دعم اختياري فقط: AdsGram Rewarded، بلا بوابة وبلا قفل فصول.
+      function renderInfo(info) {
+        if (!info || typeof info !== 'object') return;
+        lastInfo = info;
+        if (info.exempt) {
+          balanceEl.textContent = 'بلا حد ♾️';
+        } else if (Number.isFinite(Number(info.available_today))) {
+          balanceEl.textContent = format.format(Number(info.available_today));
+        }
+        if (Number.isFinite(Number(info.ads_today))) {
+          dailyEl.hidden = false;
+          const limit = Number(info.ads_daily_limit) || 5;
+          dailyProgressEl.max = limit;
+          dailyProgressEl.value = Math.min(Number(info.ads_today), limit);
+          dailyTotalEl.textContent =
+            `${format.format(Number(info.ads_today))}/${format.format(limit)}`;
+        }
+        if (Number.isFinite(Number(info.credit))) {
+          supportEl.hidden = false;
+          supportEl.textContent =
+            `رصيدك المجموع: ${format.format(Number(info.credit))} فصل` +
+            (info.exempt ? '' :
+              ` • المجاني المتبقي اليوم: ${format.format(Number(info.free_remaining) || 0)} من ${format.format(Number(info.free_daily) || 10)}`);
+        }
+        if (!busy) {
+          adButton.disabled = Boolean(info.exempt) ||
+            Number(info.ads_today) >= (Number(info.ads_daily_limit) || 5);
+        }
+      }
+
+      async function refreshStatus() {
+        if (!initData) {
+          balanceEl.textContent = '—';
+          adButton.disabled = true;
+          statusEl.textContent = 'افتح الصفحة دي من زرار البوت عشان الفصول تتسجل على حسابك.';
+          return;
+        }
+        try {
+          const { data } = await apiPost('/api/ads/status');
+          if (data.success) {
+            renderInfo(data);
+            if (data.exempt) {
+              statusEl.textContent = '👑 حسابك VIP/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
+            } else if (Number(data.ads_today) >= (Number(data.ads_daily_limit) || 5)) {
+              statusEl.textContent = 'وصلت لحد إعلانات اليوم. السماح اليومي بيتصفّر منتصف ليل القاهرة، ورصيدك المجموع محفوظ.';
+            }
+          } else {
+            balanceEl.textContent = 'غير متاح';
+            adButton.disabled = false;
+          }
+        } catch {
+          balanceEl.textContent = 'غير متاح';
+          adButton.disabled = false;
+        }
+      }
+
+      // الشبكتان هنا فقط: Monetag زون 12431175 وAdsGram بلوك int-66382.
+      // السيرفر يختار بنمط 3 Monetag مقابل 2 AdsGram، والبديل تلقائي عند عدم التوفر.
+      const monetagShow = () => window.show_12431175;
+      try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch { /* اختياري */ }
       let adsgram = null;
-      let busy = false;
       try {
         adsgram = window.Adsgram?.init({ blockId: 'int-66382' }) || null;
       } catch (error) {
         console.warn('AdsGram init:', error);
       }
-      adButton.disabled = false;
-      adButton.addEventListener('click', async () => {
-        if (busy) return;
-        if (!adsgram) {
-          statusEl.textContent =
-            'الإعلان مش متاح دلوقتي. جرّب تاني بعد شوية، وشكرًا لدعمك 💙';
+
+      async function showNetwork(network) {
+        if (network === 'monetag') {
+          const show = monetagShow();
+          if (typeof show !== 'function') throw new Error('monetag_unavailable');
+          await show({ type: 'end', ymid: userId ? String(userId) : undefined });
           return;
         }
+        if (!adsgram) throw new Error('adsgram_unavailable');
+        await adsgram.show();
+      }
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      adButton.addEventListener('click', async () => {
+        if (busy || !initData) return;
         busy = true;
         adButton.disabled = true;
         adButton.setAttribute('aria-busy', 'true');
         statusEl.textContent = 'جاري تجهيز الإعلان…';
         try {
-          await adsgram.show();
-          supportCount += 1;
-          writeLocal('speed_support_ads', String(supportCount));
-          renderSupportCount();
-          statusEl.textContent =
-            'شكرًا يا بطل! 💙 دعمك بالإعلان بيساعدنا نكمل ونطوّر سبيد مانجا.';
+          // 1) تحدي سيرفر أحادي يبدأ قبل العرض ويفحص حد اليوم والتهدئة.
+          const start = await apiPost('/api/ads/challenge');
+          const challenge = start.data;
+          if (challenge.exempt) {
+            renderInfo(challenge);
+            statusEl.textContent = '👑 حسابك VIP/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
+            return;
+          }
+          if (!challenge.success || !challenge.challenge_id) {
+            renderInfo(challenge);
+            if (challenge.error === 'daily_cap') {
+              statusEl.textContent = 'وصلت لحد إعلانات اليوم (5). ارجع بكرة، ورصيدك المجموع محفوظ.';
+            } else if (challenge.error === 'cooldown') {
+              statusEl.textContent = `استنى ${format.format(Number(challenge.retry_after) || 45)} ثانية قبل الإعلان الجاي.`;
+            } else if (challenge.error === 'invalid_init_data') {
+              statusEl.textContent = 'افتح الصفحة دي من زرار البوت عشان الفصول تتسجل على حسابك.';
+            } else {
+              statusEl.textContent = 'تعذر بدء الإعلان دلوقتي. جرّب تاني بعد شوية.';
+            }
+            return;
+          }
+          renderInfo(challenge);
+
+          // 2) عرض الشبكة المختارة، وبديل تلقائي للشبكة الأخرى مرة واحدة.
+          let network = challenge.network;
+          try {
+            await showNetwork(network);
+          } catch (firstError) {
+            console.warn('Ad show:', network, firstError);
+            const fallback = await apiPost('/api/ads/fallback', {
+              challenge_id: challenge.challenge_id
+            });
+            if (!fallback.data.success || !fallback.data.network) {
+              statusEl.textContent = 'مفيش إعلان متاح دلوقتي. جرّب تاني بعد شوية، ومفيش حاجة اتخصمت.';
+              return;
+            }
+            network = fallback.data.network;
+            statusEl.textContent = 'بنجهّز إعلان بديل…';
+            try {
+              await showNetwork(network);
+            } catch (secondError) {
+              console.warn('Ad fallback show:', network, secondError);
+              statusEl.textContent = 'الإعلان ما كملش أو مش متاح دلوقتي. جرّب تاني بعد شوية.';
+              return;
+            }
+          }
+
+          // 3) مطالبة آمنة بعد الإتمام فقط: +20 فصلًا مرة واحدة للتحدي.
+          statusEl.textContent = 'بنسجّل الفصول على حسابك…';
+          let claim = await apiPost('/api/ads/claim', {
+            challenge_id: challenge.challenge_id,
+            network
+          });
+          for (let attempt = 0;
+               attempt < 2 && claim.data.error === 'too_fast';
+               attempt += 1) {
+            await sleep(((Number(claim.data.retry_after) || 3) * 1000) + 300);
+            claim = await apiPost('/api/ads/claim', {
+              challenge_id: challenge.challenge_id,
+              network
+            });
+          }
+          if (claim.data.success) {
+            renderInfo(claim.data);
+            statusEl.textContent =
+              `✅ تم يا بطل! اتضاف ${format.format(Number(claim.data.reward) || 20)} فصلًا لرصيدك. ` +
+              `المتاح لك النهاردة: ${format.format(Number(claim.data.available_today) || 0)} فصل.`;
+          } else {
+            renderInfo(claim.data);
+            if (claim.data.error === 'already_claimed') {
+              statusEl.textContent = 'الإعلان ده اتسجل قبل كده على حسابك.';
+              await refreshStatus();
+            } else if (claim.data.error === 'daily_cap') {
+              statusEl.textContent = 'وصلت لحد إعلانات اليوم (5). رصيدك المجموع محفوظ.';
+            } else {
+              statusEl.textContent = 'تعذر تسجيل الإعلان. جرّب إعلان جديد بعد شوية.';
+            }
+          }
         } catch (error) {
-          console.warn('AdsGram show:', error);
-          statusEl.textContent =
-            'مفيش إعلان متاح دلوقتي أو الإعلان ما كملش. شكرًا لمحاولتك 💙';
+          console.warn('Ads flow:', error);
+          statusEl.textContent = 'حصلت مشكلة في الاتصال. جرّب تاني بعد شوية.';
         } finally {
           busy = false;
-          adButton.disabled = false;
           adButton.removeAttribute('aria-busy');
+          if (lastInfo) renderInfo(lastInfo);
+          else adButton.disabled = false;
+          try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch { /* اختياري */ }
         }
       });
 
-      renderSupportCount();
-      void refreshBalance();
+      void refreshStatus();
     });
   </script>
 </body>
