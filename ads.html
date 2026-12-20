@@ -161,7 +161,7 @@
   <main class="screen" aria-labelledby="page-title">
     <header>
       <h1 id="page-title">اكسب فصولًا بالإعلانات</h1>
-      <p class="intro">عندك 10 فصول مجانية كل يوم، وكل إعلان مكتمل يضيف 20 فصلًا لرصيدك اللي بيتراكم وما بيتصفّرش.</p>
+      <p class="intro">عندك 20 فصلًا مجانيًا كل يوم، وكل إعلان اختياري مكتمل يضيف 30 فصلًا و10 نقاط تفاعل، وكل 10 إعلانات تديك VIP مؤقت 24 ساعة 🎁</p>
     </header>
 
     <section class="account" aria-labelledby="balance-label">
@@ -194,16 +194,16 @@
       <div class="ticket-body">
         <div class="ticket-heading">
           <h2 id="ticket-title">إعلان قصير</h2>
-          <span class="ticket-points">+20 فصلًا</span>
+          <span class="ticket-points">+30 فصلًا +10 نقاط 🎁</span>
         </div>
-        <p class="ticket-copy" id="ad-hint">شاهد الإعلان لحد ما يخلص، وهنضيف 20 فصلًا لرصيدك فورًا. حد الإعلانات 5 في اليوم.</p>
+        <p class="ticket-copy" id="ad-hint">شاهد الإعلان لحد ما يخلص، وهنضيف 30 فصلًا و10 نقاط فورًا، وكل 10 إعلانات = VIP مؤقت 24 ساعة. حد الإعلانات 5 في اليوم.</p>
         <button type="button" class="primary" id="show-ad"
                 aria-describedby="ad-hint" disabled>
           <svg class="play-icon" viewBox="0 0 16 16" width="16" height="16"
                aria-hidden="true" focusable="false">
             <path d="M4 2.8v10.4L13 8Z" fill="currentColor"/>
           </svg>
-          شاهد الإعلان واكسب 20 فصلًا
+          شاهد إعلانًا اختياريًا واكسب 30 فصلًا +10 نقاط
         </button>
       </div>
     </section>
@@ -295,7 +295,7 @@
           supportEl.textContent =
             `رصيدك المجموع: ${format.format(Number(info.credit))} فصل` +
             (info.exempt ? '' :
-              ` • المجاني المتبقي اليوم: ${format.format(Number(info.free_remaining) || 0)} من ${format.format(Number(info.free_daily) || 10)}`);
+              ` • المجاني المتبقي اليوم: ${format.format(Number(info.free_remaining) || 0)} من ${format.format(Number(info.free_daily) || 20)}`);
         }
         if (!busy) {
           adButton.disabled = Boolean(info.exempt) ||
@@ -402,12 +402,29 @@
               await showNetwork(network);
             } catch (secondError) {
               console.warn('Ad fallback show:', network, secondError);
+              // توثيق فشل الشبكتين عند السيرفر: بعد فشلين موثقين رصيد طوارئ.
+              try {
+                const failure = await apiPost('/api/ads/failure', {
+                  challenge_id: challenge.challenge_id
+                });
+                if (failure.data.success) {
+                  renderInfo(failure.data);
+                  if (Number(failure.data.emergency_granted) > 0) {
+                    statusEl.textContent =
+                      `الإعلانات مش بتفتح عندك، فاديناك رصيد طوارئ ${format.format(Number(failure.data.emergency_granted))} فصلًا. ` +
+                      `المتاح لك النهاردة: ${format.format(Number(failure.data.available_today) || 0)} فصل.`;
+                    return;
+                  }
+                  statusEl.textContent = 'الإعلان ما فتحش على الشبكتين وسجلنا المحاولة. لو حصلت مرة كمان النهاردة هنضيف لك رصيد طوارئ.';
+                  return;
+                }
+              } catch { /* نكمل برسالة الفشل العادية. */ }
               statusEl.textContent = 'الإعلان ما كملش أو مش متاح دلوقتي. جرّب تاني بعد شوية.';
               return;
             }
           }
 
-          // 3) مطالبة آمنة بعد الإتمام فقط: +20 فصلًا مرة واحدة للتحدي.
+          // 3) مطالبة آمنة بعد الإتمام فقط: +30 فصلًا و10 نقاط مرة واحدة للتحدي.
           statusEl.textContent = 'بنسجّل الفصول على حسابك…';
           let claim = await apiPost('/api/ads/claim', {
             challenge_id: challenge.challenge_id,
@@ -425,7 +442,8 @@
           if (claim.data.success) {
             renderInfo(claim.data);
             statusEl.textContent =
-              `✅ تم يا بطل! اتضاف ${format.format(Number(claim.data.reward) || 20)} فصلًا لرصيدك. ` +
+              `✅ تم يا بطل! اتضاف ${format.format(Number(claim.data.reward) || 30)} فصلًا و${format.format(Number(claim.data.points_reward) || 10)} نقاط. ` +
+              (claim.data.temp_vip_granted ? `🎉 وكسبت VIP مؤقت ${format.format(Number(claim.data.temp_vip_hours) || 24)} ساعة! ` : `فاضل لك ${format.format(Number(claim.data.ads_to_temp_vip) || 0)} إعلان على VIP مؤقت. `) +
               `المتاح لك النهاردة: ${format.format(Number(claim.data.available_today) || 0)} فصل.`;
           } else {
             renderInfo(claim.data);
