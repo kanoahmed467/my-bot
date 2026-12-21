@@ -679,7 +679,7 @@ main{overflow-x:clip}
                 <span class="ico"><i class="fa-solid fa-heart"></i></span><span class="lbl">دعم بالإعلانات<small>شاهد إعلانًا قصيرًا وادعمنا مجانًا</small></span><i class="fa-solid fa-chevron-left"></i>
             </button>
             <button id="owner-stats-btn" class="more-row hidden" onclick="closeMore(); openOwnerStats();">
-                <span class="ico"><i class="fa-solid fa-chart-line"></i></span><span class="lbl">📊 إحصائيات الإعلانات<small>مراقبة المالك</small></span><i class="fa-solid fa-chevron-left"></i>
+                <span class="ico"><i class="fa-solid fa-chart-line"></i></span><span class="lbl">📊 لوحة المالك<small>الإعلانات وVIP والمكافآت</small></span><i class="fa-solid fa-chevron-left"></i>
             </button>
             <button id="admin-more-btn" class="more-row hidden" onclick="closeMore(); openAdminPanel();">
                 <span class="ico"><i class="fa-solid fa-crown"></i></span><span class="lbl">لوحة المالك<small>إدارة التطبيق</small></span><i class="fa-solid fa-chevron-left"></i>
@@ -695,7 +695,7 @@ main{overflow-x:clip}
     <div id="owner-stats-modal" class="hidden" role="dialog" aria-modal="true" aria-label="إحصائيات الإعلانات">
         <div class="owner-stats-head">
             <button onclick="closeOwnerStats()" class="owner-stats-close" aria-label="إغلاق الإحصائيات">✕ إغلاق</button>
-            <h2>📊 إحصائيات الإعلانات</h2>
+            <h2>📊 لوحة المالك</h2>
             <button onclick="loadOwnerStats()" class="owner-stats-refresh" aria-label="تحديث الإحصائيات">↻</button>
         </div>
         <div id="owner-stats-body"></div>
@@ -2480,10 +2480,35 @@ async function loadOwnerStats(){
         <div><p class="text-2xl font-black">${a.gate_blocked}</p><p class="text-xs text-gray-500">وصلوا للبوابة (${a.gate_users} شخص)</p></div>
         <div><p class="text-2xl font-black">${a.fallback}</p><p class="text-xs text-gray-500">تبديل شبكة</p></div>
       </div>
-      <p class="mt-3 text-sm">Monetag: <b>${a.by_network.monetag||0}</b> • AdsGram: <b>${a.by_network.adsgram||0}</b></p>
+      <p class="mt-3 text-sm">AdsGram: <b>${a.by_network.adsgram||0}</b> • Monetag: <b>${a.by_network.monetag||0}</b></p>
+      <p class="mt-1 text-sm">💎 VIP مؤقت: <b>${a.temp_vip_granted||0}</b> • 🎁 صناديق: <b>${a.bonus_chest||0}</b> • 🎨 أفاتار مجاني: <b>${a.avatar_credit||0}</b> • ❌ فشل الشبكتين: <b>${a.failed_both||0}</b> • 🆘 طوارئ: <b>${a.emergency||0}</b></p>
       <p class="mt-1 text-sm text-gray-400">المنع: ${Object.entries(a.blocked_reasons).map(([k,v])=>escStats(k)+': '+v).join(' • ')||'لا شيء'}</p></div>`;
-    const ev={completed:'✅ أكمل',challenge_issued:'▶️ بدأ',gate_blocked:'🚧 بوابة',ad_blocked:'⛔ منع قبل العرض',claim_blocked:'⛔ منع مطالبة',fallback:'🔁 بدّل شبكة'};
-    box.innerHTML=card('اليوم '+escStats(d.day),d.today)+card('الشهر',d.month)+
+    const ev={completed:'✅ أكمل',challenge_issued:'▶️ بدأ',gate_blocked:'🚧 بوابة',ad_blocked:'⛔ منع قبل العرض',claim_blocked:'⛔ منع مطالبة',fallback:'🔁 بدّل شبكة',temp_vip_granted:'💎 VIP مؤقت',bonus_chest:'🎁 صندوق مكافآت',avatar_credit:'🎨 أفاتار مجاني',ad_failed_both:'❌ فشل الشبكتين',emergency_bot_granted:'🆘 رصيد طوارئ'};
+    const vs=d.vip_summary||{};
+    const vipCard=`<div class="bg-[#130d0f] rounded-2xl border border-white/5 p-4 mb-4">
+      <h3 class="font-black mb-3">👑 VIP — مين جاله من الإعلانات؟</h3>
+      <div class="grid grid-cols-2 gap-3 text-center">
+        <div><p class="text-2xl font-black">${vs.ads_vip_users_total??0}</p><p class="text-xs text-gray-500">شخص جاله VIP من الإعلانات (إجمالي)</p></div>
+        <div><p class="text-2xl font-black">${vs.ads_vip_active_now??0}</p><p class="text-xs text-gray-500">منهم VIP شغال دلوقتي</p></div>
+        <div><p class="text-2xl font-black">${vs.ads_vip_grants_total??0}</p><p class="text-xs text-gray-500">مرة اتمنح VIP مؤقت بالإعلانات</p></div>
+        <div><p class="text-2xl font-black">${vs.active_total??0}</p><p class="text-xs text-gray-500">كل VIP الشغالين (${vs.permanent??0} دائم + ${vs.temporary_active??0} مؤقت)</p></div>
+      </div>
+      <p class="mt-3 text-sm text-gray-400">المصادر: 📺 إعلانات ${vs.by_source?.ads??0} • ⭐ نجوم ${vs.by_source?.stars??0} • 🎁 هدية ${vs.by_source?.gift??0} • 👑 مالك ${vs.by_source?.owner??0} • ❔ قبل التسجيل ${vs.by_source?.unknown??0}</p>
+      <p class="mt-1 text-xs text-gray-500">${escStats(vs.note||'')}</p></div>`;
+    const vipList=`<div class="bg-[#130d0f] rounded-2xl border border-white/5 p-4 mb-4"><h3 class="font-black mb-2">💎 كل VIP الشغالين وفاضلهم قد إيه (${(d.vip_users||[]).length})</h3>`+
+      ((d.vip_users||[]).map(u=>`<div class="text-sm py-2 border-b border-white/5">
+        <p><b>${escStats(u.name)}</b> <span class="text-gray-500">${u.user_id}</span> ${u.reward_title?escStats(u.reward_title):''}</p>
+        <p>${u.type==='permanent'?'♾️ دائم':'⏳ مؤقت'} • ${escStats(u.remaining)} • المصدر: ${escStats(u.source_label)}</p>
+        <p class="text-gray-400">📺 أكمل ${u.ads_completed} إعلان (بدأ ${u.ads_issued}، فشل ${u.ads_failed}، VIP مؤقت ${u.temp_vip_grants} مرة) • اليوم ${u.ads_today}</p>
+        <p class="text-gray-400">🏦 رصيد ${u.credit} فصل • 🌟 ${u.points} نقطة • 🎨 أفاتار مجاني ${u.avatar_credits} • آخر نشاط ${escStats(u.last_activity_text)}</p>
+      </div>`).join('')||'<p class="text-gray-500">لا يوجد VIP شغال حاليًا</p>')+'</div>';
+    const topList=`<div class="bg-[#130d0f] rounded-2xl border border-white/5 p-4 mb-4"><h3 class="font-black mb-2">📺 أكتر ناس شافت إعلانات</h3>`+
+      ((d.top_ad_users||[]).map((u,i)=>`<div class="text-sm py-2 border-b border-white/5">
+        <p><b>${i+1}. ${escStats(u.name)}</b> <span class="text-gray-500">${u.user_id}</span> ${u.reward_title?escStats(u.reward_title):''} ${u.is_vip?'💎 VIP ('+escStats(u.vip_remaining)+')':''}</p>
+        <p class="text-gray-400">✅ أكمل ${u.ads_completed} • ▶️ بدأ ${u.ads_issued} • ❌ فشل ${u.ads_failed} • 💎 VIP مؤقت ${u.temp_vip_grants} مرة • اليوم ${u.ads_today}</p>
+        <p class="text-gray-400">🏦 رصيد ${u.credit} فصل • 🌟 ${u.points} نقطة • 🎨 أفاتار مجاني ${u.avatar_credits} • آخر نشاط ${escStats(u.last_activity_text)}</p>
+      </div>`).join('')||'<p class="text-gray-500">لسه مفيش إعلانات مكتملة</p>')+'</div>';
+    box.innerHTML=vipCard+vipList+topList+card('اليوم '+escStats(d.day),d.today)+card('الشهر',d.month)+
       `<div class="bg-[#130d0f] rounded-2xl border border-white/5 p-4 mb-4"><h3 class="font-black mb-2">آخر 15 دقيقة</h3>
        <p>${d.completed_last_15m.count} إعلان مكتمل من ${d.completed_last_15m.users} شخص</p></div>`+
       `<div class="bg-[#130d0f] rounded-2xl border border-white/5 p-4 mb-4"><h3 class="font-black mb-2">بدأوا اليوم ولم يكملوا (${d.incomplete_today.length})</h3>`+

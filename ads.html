@@ -161,7 +161,7 @@
   <main class="screen" aria-labelledby="page-title">
     <header>
       <h1 id="page-title">اكسب فصولًا بالإعلانات</h1>
-      <p class="intro">عندك 20 فصلًا مجانيًا كل يوم، وكل إعلان اختياري مكتمل يضيف 30 فصلًا و10 نقاط تفاعل، وكل 10 إعلانات تديك VIP مؤقت 24 ساعة 🎁</p>
+      <p class="intro">عندك 20 فصلًا مجانيًا كل يوم، وكل إعلان مكتمل يضيف 30 فصلًا و15 نقطة، وكل 5 إعلانات صندوق +50 فصلًا، وكل 12 إعلان VIP مؤقت 6 ساعات، وكل 20 إعلان تصميم أفاتار مجاني + لقب 🎁</p>
     </header>
 
     <section class="account" aria-labelledby="balance-label">
@@ -175,7 +175,7 @@
           <span id="daily-label">إعلانات اليوم</span>
           <bdi id="daily-total" dir="ltr"></bdi>
         </div>
-        <progress id="daily-progress" max="5" value="0"
+        <progress id="daily-progress" max="10" value="0"
                   aria-labelledby="daily-label"></progress>
       </div>
     </section>
@@ -194,16 +194,16 @@
       <div class="ticket-body">
         <div class="ticket-heading">
           <h2 id="ticket-title">إعلان قصير</h2>
-          <span class="ticket-points">+30 فصلًا +10 نقاط 🎁</span>
+          <span class="ticket-points">+30 فصلًا +15 نقطة 🎁</span>
         </div>
-        <p class="ticket-copy" id="ad-hint">شاهد الإعلان لحد ما يخلص، وهنضيف 30 فصلًا و10 نقاط فورًا، وكل 10 إعلانات = VIP مؤقت 24 ساعة. حد الإعلانات 5 في اليوم.</p>
+        <p class="ticket-copy" id="ad-hint">شاهد الإعلان لحد ما يخلص، وهنضيف 30 فصلًا و15 نقطة فورًا. كل 5 إعلانات صندوق +50 فصلًا، وكل 12 = VIP مؤقت 6 ساعات، وكل 20 = أفاتار مجاني + لقب. حد الإعلانات 10 في اليوم.</p>
         <button type="button" class="primary" id="show-ad"
-                aria-describedby="ad-hint" disabled>
+                aria-describedby="ad-hint">
           <svg class="play-icon" viewBox="0 0 16 16" width="16" height="16"
                aria-hidden="true" focusable="false">
             <path d="M4 2.8v10.4L13 8Z" fill="currentColor"/>
           </svg>
-          شاهد إعلانًا اختياريًا واكسب 30 فصلًا +10 نقاط
+          شاهد إعلانًا واكسب 30 فصلًا +15 نقطة
         </button>
       </div>
     </section>
@@ -244,10 +244,15 @@
         catch { /* الصفحة تعمل حتى لو التخزين غير متاح. */ }
       }
 
+      const withTimeout = (promise, ms, label) => Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(
+          () => reject(new Error(label || 'timeout')), ms))
+      ]);
       let apiBase = readLocal('speed_api_base') || '';
       const apiReady = (async () => {
         try {
-          const cfg = await fetch(CONFIG_URL, { cache: 'no-store' });
+          const cfg = await withTimeout(fetch(CONFIG_URL, { cache: 'no-store' }), 6000, 'config_timeout');
           if (cfg.ok) {
             const data = await cfg.json();
             if (typeof data?.api === 'string' && data.api.trim()) {
@@ -260,8 +265,9 @@
       })();
 
       async function apiPost(path, extra) {
-        await apiReady;
-        const response = await fetch(`${apiBase}${path}`, {
+        await withTimeout(apiReady, 6000, 'config_timeout').catch(() => '');
+        if (!apiBase) throw new Error('api_unavailable');
+        const response = await withTimeout(fetch(`${apiBase}${path}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -269,7 +275,7 @@
           },
           body: JSON.stringify({ init_data: initData, ...(extra || {}) }),
           cache: 'no-store'
-        });
+        }), 15000, 'api_timeout');
         const data = await response.json().catch(() => ({}));
         return { httpOk: response.ok, data };
       }
@@ -298,8 +304,9 @@
               ` • المجاني المتبقي اليوم: ${format.format(Number(info.free_remaining) || 0)} من ${format.format(Number(info.free_daily) || 20)}`);
         }
         if (!busy) {
-          adButton.disabled = Boolean(info.exempt) ||
-            Number(info.ads_today) >= (Number(info.ads_daily_limit) || 5);
+          // VIP يقدر يشاهد اختياريًا للمكافآت؛ المالك/الأدمن بس ممنوعين.
+          adButton.disabled = (info.role === 'owner' || info.role === 'admin') ||
+            Number(info.ads_today) >= (Number(info.ads_daily_limit) || 10);
         }
       }
 
@@ -314,47 +321,70 @@
           const { data } = await apiPost('/api/ads/status');
           if (data.success) {
             renderInfo(data);
-            if (data.exempt) {
-              statusEl.textContent = '👑 حسابك VIP/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
-            } else if (Number(data.ads_today) >= (Number(data.ads_daily_limit) || 5)) {
+            if (data.role === 'owner' || data.role === 'admin') {
+              statusEl.textContent = '👑 حسابك مالك/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
+            } else if (data.exempt) {
+              statusEl.textContent = '💎 أنت VIP وفصولك بلا حد، وتقدر تشاهد إعلانات اختيارية للنقاط والأفاتار وتمديد VIP المؤقت.';
+            } else if (Number(data.ads_today) >= (Number(data.ads_daily_limit) || 10)) {
               statusEl.textContent = 'وصلت لحد إعلانات اليوم. السماح اليومي بيتصفّر منتصف ليل القاهرة، ورصيدك المجموع محفوظ.';
             }
           } else {
             balanceEl.textContent = 'غير متاح';
             adButton.disabled = false;
+            statusEl.textContent = 'تعذر تحميل رصيدك دلوقتي، بس تقدر تدوس الزر وهنحاول تاني.';
           }
         } catch {
           balanceEl.textContent = 'غير متاح';
           adButton.disabled = false;
+          statusEl.textContent = 'الاتصال بطيء أو السيرفر مش بيرد، بس الزر شغال: دوسه وهنحاول تاني.';
         }
       }
 
-      // الشبكتان هنا فقط: Monetag زون 12431175 وAdsGram بلوك int-66382.
-      // السيرفر يختار بنمط 3 Monetag مقابل 2 AdsGram، والبديل تلقائي عند عدم التوفر.
+      // الشبكتان هنا فقط: AdsGram Rewarded بلوك int-66337 (الأغلب 4 من كل 5)
+      // وMonetag زون 12431175 بديلًا، مع بديل تلقائي عند عدم التوفر.
       const monetagShow = () => window.show_12431175;
       try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch { /* اختياري */ }
       let adsgram = null;
-      try {
-        adsgram = window.Adsgram?.init({ blockId: 'int-66382' }) || null;
-      } catch (error) {
-        console.warn('AdsGram init:', error);
+      function initAdsgram() {
+        // إعادة تهيئة عند كل محاولة: لو SDK اتأخر أو اتحجب وقت فتح الصفحة
+        // ما يفضلش الزر ميت طول الجلسة (ده كان سبب «بدوس ومفيش حاجة بتحصل»).
+        if (adsgram) return adsgram;
+        try {
+          adsgram = window.Adsgram?.init({ blockId: 'int-66337' }) || null;
+        } catch (error) {
+          console.warn('AdsGram init:', error);
+          adsgram = null;
+        }
+        return adsgram;
       }
+      initAdsgram();
 
       async function showNetwork(network) {
+        // مهلة صارمة: عرض ما بيردش = فشل واضح وبديل، مش صمت للأبد.
         if (network === 'monetag') {
           const show = monetagShow();
           if (typeof show !== 'function') throw new Error('monetag_unavailable');
-          await show({ type: 'end', ymid: userId ? String(userId) : undefined });
+          await withTimeout(
+            Promise.resolve(show({ type: 'end', ymid: userId ? String(userId) : undefined })),
+            45000, 'monetag_timeout');
           return;
         }
-        if (!adsgram) throw new Error('adsgram_unavailable');
-        await adsgram.show();
+        const sdk = initAdsgram();
+        if (!sdk) throw new Error('adsgram_unavailable');
+        await withTimeout(Promise.resolve(sdk.show()), 45000, 'adsgram_timeout');
       }
 
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
       adButton.addEventListener('click', async () => {
-        if (busy || !initData) return;
+        if (busy) {
+          statusEl.textContent = 'الإعلان بيجهز دلوقتي، استنى ثواني…';
+          return;
+        }
+        if (!initData) {
+          statusEl.textContent = 'افتح الصفحة دي من زرار البوت عشان الفصول تتسجل على حسابك.';
+          return;
+        }
         busy = true;
         adButton.disabled = true;
         adButton.setAttribute('aria-busy', 'true');
@@ -363,21 +393,23 @@
           // 1) تحدي سيرفر أحادي يبدأ قبل العرض ويفحص حد اليوم والتهدئة.
           const start = await apiPost('/api/ads/challenge');
           const challenge = start.data;
-          if (challenge.exempt) {
+          if (challenge.error === 'exempt') {
             renderInfo(challenge);
-            statusEl.textContent = '👑 حسابك VIP/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
+            statusEl.textContent = '👑 حسابك مالك/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
             return;
           }
           if (!challenge.success || !challenge.challenge_id) {
             renderInfo(challenge);
             if (challenge.error === 'daily_cap') {
-              statusEl.textContent = 'وصلت لحد إعلانات اليوم (5). ارجع بكرة، ورصيدك المجموع محفوظ.';
+              statusEl.textContent = 'وصلت لحد إعلانات اليوم (10). ارجع بكرة، ورصيدك المجموع محفوظ.';
             } else if (challenge.error === 'cooldown') {
-              statusEl.textContent = `استنى ${format.format(Number(challenge.retry_after) || 45)} ثانية قبل الإعلان الجاي.`;
+              statusEl.textContent = `استنى ${format.format(Number(challenge.retry_after) || 30)} ثانية قبل الإعلان الجاي.`;
             } else if (challenge.error === 'invalid_init_data') {
               statusEl.textContent = 'افتح الصفحة دي من زرار البوت عشان الفصول تتسجل على حسابك.';
+            } else if (challenge.error === 'too_many_challenges') {
+              statusEl.textContent = 'محاولات كتير النهاردة. استنى شوية وجرّب تاني، ورصيدك محفوظ.';
             } else {
-              statusEl.textContent = 'تعذر بدء الإعلان دلوقتي. جرّب تاني بعد شوية.';
+              statusEl.textContent = 'تعذر بدء الإعلان دلوقتي (' + (challenge.error || 'خطأ') + '). جرّب تاني بعد شوية.';
             }
             return;
           }
@@ -424,7 +456,7 @@
             }
           }
 
-          // 3) مطالبة آمنة بعد الإتمام فقط: +30 فصلًا و10 نقاط مرة واحدة للتحدي.
+          // 3) مطالبة آمنة بعد الإتمام فقط: +30 فصلًا و15 نقطة ومكافآت المراحل مرة واحدة للتحدي.
           statusEl.textContent = 'بنسجّل الفصول على حسابك…';
           let claim = await apiPost('/api/ads/claim', {
             challenge_id: challenge.challenge_id,
@@ -442,8 +474,10 @@
           if (claim.data.success) {
             renderInfo(claim.data);
             statusEl.textContent =
-              `✅ تم يا بطل! اتضاف ${format.format(Number(claim.data.reward) || 30)} فصلًا و${format.format(Number(claim.data.points_reward) || 10)} نقاط. ` +
-              (claim.data.temp_vip_granted ? `🎉 وكسبت VIP مؤقت ${format.format(Number(claim.data.temp_vip_hours) || 24)} ساعة! ` : `فاضل لك ${format.format(Number(claim.data.ads_to_temp_vip) || 0)} إعلان على VIP مؤقت. `) +
+              `✅ تم يا بطل! اتضاف ${format.format(Number(claim.data.reward) || 30)} فصلًا و${format.format(Number(claim.data.points_reward) || 15)} نقطة. ` +
+              (Number(claim.data.bonus_chapters) > 0 ? `🎁 وصندوق المكافآت اداك +${format.format(Number(claim.data.bonus_chapters))} فصل! ` : `فاضل لك ${format.format(Number(claim.data.ads_to_chest) || 0)} إعلان على صندوق +50 فصل. `) +
+              (claim.data.temp_vip_granted ? `🎉 وكسبت VIP مؤقت ${format.format(Number(claim.data.temp_vip_hours) || 6)} ساعات! ` : `فاضل لك ${format.format(Number(claim.data.ads_to_temp_vip) || 0)} إعلان على VIP مؤقت 6 ساعات. `) +
+              (claim.data.avatar_credit_granted ? '🎨 وكسبت تصميم أفاتار مجاني + لقب، هتلاقيه في ملفك الشخصي! ' : '') +
               `المتاح لك النهاردة: ${format.format(Number(claim.data.available_today) || 0)} فصل.`;
           } else {
             renderInfo(claim.data);
@@ -451,14 +485,14 @@
               statusEl.textContent = 'الإعلان ده اتسجل قبل كده على حسابك.';
               await refreshStatus();
             } else if (claim.data.error === 'daily_cap') {
-              statusEl.textContent = 'وصلت لحد إعلانات اليوم (5). رصيدك المجموع محفوظ.';
+              statusEl.textContent = 'وصلت لحد إعلانات اليوم (10). رصيدك المجموع محفوظ.';
             } else {
               statusEl.textContent = 'تعذر تسجيل الإعلان. جرّب إعلان جديد بعد شوية.';
             }
           }
         } catch (error) {
           console.warn('Ads flow:', error);
-          statusEl.textContent = 'حصلت مشكلة في الاتصال. جرّب تاني بعد شوية.';
+          statusEl.textContent = 'حصلت مشكلة (' + (error?.message || 'اتصال') + '). مفيش حاجة اتخصمت، دوس الزر وجرّب تاني.';
         } finally {
           busy = false;
           adButton.removeAttribute('aria-busy');
