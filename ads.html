@@ -340,8 +340,10 @@
         }
       }
 
-      // الشبكتان هنا فقط: AdsGram Rewarded بلوك int-66337 (الأغلب 4 من كل 5)
+      // الشبكتان هنا فقط: AdsGram Rewarded بلوك 66337 (الأغلب 4 من كل 5)
       // وMonetag زون 12431175 بديلًا، مع بديل تلقائي عند عدم التوفر.
+      // صيغة BlockId حسب وثائق AdsGram الرسمية: Reward أرقام فقط ("66337")،
+      // وبادئة int- للـInterstitial فقط — استخدامها مع Reward يرمي AdsgramError.
       const monetagShow = () => window.show_12431175;
       try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch { /* اختياري */ }
       let adsgram = null;
@@ -350,7 +352,17 @@
         // ما يفضلش الزر ميت طول الجلسة (ده كان سبب «بدوس ومفيش حاجة بتحصل»).
         if (adsgram) return adsgram;
         try {
-          adsgram = window.Adsgram?.init({ blockId: 'int-66337' }) || null;
+          adsgram = window.Adsgram?.init({ blockId: '66337' }) || null;
+          if (adsgram && typeof adsgram.addEventListener === 'function') {
+            // الاشتراك في أحداث الخطأ دي بيمنع نافذة AdsGram الافتراضية
+            // (حسب الوثائق) فما تغطيش الإعلان البديل، ومسارنا يعرض رسالته
+            // ويبدّل للشبكة التانية بهدوء من غير تعليق.
+            for (const eventName of ['onBannerNotFound', 'onNonStopShow', 'onTooLongSession', 'onError']) {
+              try {
+                adsgram.addEventListener(eventName, () => console.warn('AdsGram', eventName));
+              } catch { /* حدث غير مدعوم في نسخة SDK دي: نتجاهله. */ }
+            }
+          }
         } catch (error) {
           console.warn('AdsGram init:', error);
           adsgram = null;
@@ -371,7 +383,10 @@
         }
         const sdk = initAdsgram();
         if (!sdk) throw new Error('adsgram_unavailable');
-        await withTimeout(Promise.resolve(sdk.show()), 45000, 'adsgram_timeout');
+        const result = await withTimeout(Promise.resolve(sdk.show()), 45000, 'adsgram_timeout');
+        // Reward بيتحل بس لو اتشاف للآخر؛ أي نتيجة done:false = فشل
+        // يروح للبديل، ومفيش مكافأة على إعلان ما اكتملش.
+        if (result && result.done === false) throw new Error('adsgram_not_completed');
       }
 
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
