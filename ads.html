@@ -9,12 +9,12 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet"
+  <link rel="stylesheet" media="print" onload="this.media='all'"
         href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&display=swap">
 
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  <script src="https://libtl.com/sdk.js" data-zone="12431175" data-sdk="show_12431175"></script>
+  <script defer src="https://libtl.com/sdk.js" data-zone="12431175" data-sdk="show_12431175"></script>
 
   <style>
     /* Design tokens: canvas, surface, ink, muted, divider, action. */
@@ -228,8 +228,10 @@
       const dailyTotalEl = document.getElementById('daily-total');
       const dailyProgressEl = document.getElementById('daily-progress');
       const format = new Intl.NumberFormat('ar-EG');
-      const CONFIG_URL =
-        'https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json';
+      const CONFIG_URLS = [
+        'https://raw.githubusercontent.com/kanoahmed467/my-bot/main/config.json',
+        'config.json'];
+      const DEFAULT_API = 'https://speed-manga.replit504.workers.dev';
       const initData = tg?.initData || '';
       const userId = tg?.initDataUnsafe?.user?.id;
       let lastInfo = null;
@@ -249,18 +251,22 @@
         new Promise((_, reject) => setTimeout(
           () => reject(new Error(label || 'timeout')), ms))
       ]);
-      let apiBase = readLocal('speed_api_base') || '';
+      let apiBase = readLocal('speed_api_base') || DEFAULT_API;
+      if (apiBase.includes('trycloudflare')) apiBase = DEFAULT_API;
       const apiReady = (async () => {
+        // مصدرا config بالتوازي وبمهلة قصيرة؛ حجب raw في اليمن ما يعلّقش
+        // الصفحة، والافتراضي Worker ثابت فالزر والطوارئ يشتغلوا دايمًا.
+        const one = async (url) => {
+          const cfg = await withTimeout(fetch(url + '?t=' + Date.now(), { cache: 'no-store' }), 4000, 'config_timeout');
+          if (!cfg.ok) throw new Error('cfg');
+          const data = await cfg.json();
+          if (typeof data?.api !== 'string' || !data.api.trim()) throw new Error('cfg');
+          return data.api.trim().replace(/\/+$/, '');
+        };
         try {
-          const cfg = await withTimeout(fetch(CONFIG_URL, { cache: 'no-store' }), 6000, 'config_timeout');
-          if (cfg.ok) {
-            const data = await cfg.json();
-            if (typeof data?.api === 'string' && data.api.trim()) {
-              apiBase = data.api.trim().replace(/\/+$/, '');
-              writeLocal('speed_api_base', apiBase);
-            }
-          }
-        } catch { /* نكمل بالعنوان المحفوظ. */ }
+          apiBase = await Promise.any(CONFIG_URLS.map(one));
+          writeLocal('speed_api_base', apiBase);
+        } catch { /* نكمل بالافتراضي/المحفوظ. */ }
         return apiBase;
       })();
 
@@ -323,7 +329,7 @@
           if (data.success) {
             renderInfo(data);
             if (data.role === 'owner' || data.role === 'admin') {
-              statusEl.textContent = '👑 حسابك مالك/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
+              statusEl.textContent = '⚡ حسابك مالك/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
             } else if (data.exempt) {
               statusEl.textContent = '💎 أنت VIP وفصولك بلا حد، وتقدر تشاهد إعلانات اختيارية للنقاط والأفاتار وتمديد VIP المؤقت.';
             } else if (Number(data.ads_today) >= (Number(data.ads_daily_limit) || 10)) {
@@ -454,7 +460,25 @@
         });
       }
 
+      function ensureSdk(network) {
+        const ok = network === 'monetag'
+          ? typeof window.show_12431175 === 'function'
+          : !!window.Adsgram;
+        if (ok) return Promise.resolve(true);
+        return new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = network === 'monetag'
+            ? 'https://libtl.com/sdk.js' : 'https://sad.adsgram.ai/js/sad.min.js';
+          if (network === 'monetag') { s.dataset.zone = '12431175'; s.dataset.sdk = 'show_12431175'; }
+          const t = setTimeout(() => resolve(false), 8000);
+          s.onload = () => { clearTimeout(t); resolve(true); };
+          s.onerror = () => { clearTimeout(t); resolve(false); };
+          document.head.appendChild(s);
+        });
+      }
+
       async function showNetwork(network) {
+        await ensureSdk(network);
         if (network === 'monetag') {
           const show = monetagShow();
           if (typeof show !== 'function') throw new Error('monetag_unavailable');
@@ -493,7 +517,7 @@
           const challenge = start.data;
           if (challenge.error === 'exempt') {
             renderInfo(challenge);
-            statusEl.textContent = '👑 حسابك مالك/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
+            statusEl.textContent = '⚡ حسابك مالك/مشرف: فصولك بلا حد ومش محتاج إعلانات.';
             return;
           }
           if (!challenge.success || !challenge.challenge_id) {
@@ -553,7 +577,7 @@
                   return;
                 }
               } catch { /* نكمل برسالة الفشل العادية. */ }
-              statusEl.textContent = 'الإعلان ما كملش أو مش متاح دلوقتي. جرّب تاني بعد شوية.';
+              statusEl.textContent = 'شبكات الإعلانات مش بتوصل عندك (محجوبة أو الشبكة ضعيفة). جرّب شبكة تانية أو VPN، ولو اتكررت هنضيف رصيد طوارئ تلقائيًا.';
               return;
             }
           }
