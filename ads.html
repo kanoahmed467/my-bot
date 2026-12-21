@@ -161,7 +161,7 @@
   <main class="screen" aria-labelledby="page-title">
     <header>
       <h1 id="page-title">اكسب فصولًا بالإعلانات</h1>
-      <p class="intro">عندك 20 فصلًا مجانيًا كل يوم، وكل إعلان مكتمل يضيف 30 فصلًا و15 نقطة، وكل 5 إعلانات صندوق +50 فصلًا، وكل 12 إعلان VIP مؤقت 6 ساعات، وكل 20 إعلان تصميم أفاتار مجاني + لقب 🎁</p>
+      <p class="intro">عندك 20 فصلًا مجانيًا كل يوم، وكل إعلان مكتمل يضيف 30 فصلًا و25 نقطة، وكل 5 إعلانات صندوق +50 فصلًا، وكل 12 إعلان VIP مؤقت 6 ساعات، وكل 20 إعلان تصميم أفاتار مجاني + لقب، وفرجة 3 أيام متتالية صندوق إضافي +50 🎁 بعد رصيد 60 فصل الإعلان يضيف 10 فصول بدل 30 فالاستخدام متواصل، والرصيد ينتهي آخر اليوم، والصندوق فوق الستين يتحفظ لبكرة.</p>
     </header>
 
     <section class="account" aria-labelledby="balance-label">
@@ -194,16 +194,16 @@
       <div class="ticket-body">
         <div class="ticket-heading">
           <h2 id="ticket-title">إعلان قصير</h2>
-          <span class="ticket-points">+30 فصلًا +15 نقطة 🎁</span>
+          <span class="ticket-points">+30 فصلًا +25 نقطة 🎁</span>
         </div>
-        <p class="ticket-copy" id="ad-hint">شاهد الإعلان لحد ما يخلص، وهنضيف 30 فصلًا و15 نقطة فورًا. كل 5 إعلانات صندوق +50 فصلًا، وكل 12 = VIP مؤقت 6 ساعات، وكل 20 = أفاتار مجاني + لقب. حد الإعلانات 10 في اليوم.</p>
+        <p class="ticket-copy" id="ad-hint">شاهد الإعلان لحد ما يخلص، وهنضيف 30 فصلًا و25 نقطة فورًا. كل 5 إعلانات صندوق +50 فصلًا، وكل 12 = VIP مؤقت 6 ساعات، وكل 20 = أفاتار مجاني + لقب، و3 أيام فرجة متتالية = صندوق +50. بعد رصيد 60 الإعلان +10 فصول، والرصيد ينتهي آخر اليوم، والصندوق فوق الستين يتحفظ لبكرة. حد الإعلانات 10 في اليوم.</p>
         <button type="button" class="primary" id="show-ad"
                 aria-describedby="ad-hint">
           <svg class="play-icon" viewBox="0 0 16 16" width="16" height="16"
                aria-hidden="true" focusable="false">
             <path d="M4 2.8v10.4L13 8Z" fill="currentColor"/>
           </svg>
-          شاهد إعلانًا واكسب 30 فصلًا +15 نقطة
+          شاهد إعلانًا واكسب 30 فصلًا +25 نقطة
         </button>
       </div>
     </section>
@@ -299,7 +299,8 @@
         if (Number.isFinite(Number(info.credit))) {
           supportEl.hidden = false;
           supportEl.textContent =
-            `رصيدك المجموع: ${format.format(Number(info.credit))} فصل` +
+            `رصيدك النهاردة: ${format.format(Number(info.credit))} فصل (ينتهي آخر اليوم)` + (Number(info.tomorrow_credit) > 0 ? ` + 🎁 ${format.format(Number(info.tomorrow_credit))} محفوظة لبكرة` : '') +
+            (Number.isFinite(Number(info.ad_streak)) ? ` • 🔥 سلسلة الفرجة: ${format.format(Number(info.ad_streak))} يوم` : '') +
             (info.exempt ? '' :
               ` • المجاني المتبقي اليوم: ${format.format(Number(info.free_remaining) || 0)} من ${format.format(Number(info.free_daily) || 20)}`);
         }
@@ -326,7 +327,7 @@
             } else if (data.exempt) {
               statusEl.textContent = '💎 أنت VIP وفصولك بلا حد، وتقدر تشاهد إعلانات اختيارية للنقاط والأفاتار وتمديد VIP المؤقت.';
             } else if (Number(data.ads_today) >= (Number(data.ads_daily_limit) || 10)) {
-              statusEl.textContent = 'وصلت لحد إعلانات اليوم. السماح اليومي بيتصفّر منتصف ليل القاهرة، ورصيدك المجموع محفوظ.';
+              statusEl.textContent = 'وصلت لحد إعلانات اليوم. السماح اليومي بيتصفّر منتصف ليل القاهرة، ورصيدك ينتهي آخر اليوم.';
             }
           } else {
             balanceEl.textContent = 'غير متاح';
@@ -498,13 +499,13 @@
           if (!challenge.success || !challenge.challenge_id) {
             renderInfo(challenge);
             if (challenge.error === 'daily_cap') {
-              statusEl.textContent = 'وصلت لحد إعلانات اليوم (10). ارجع بكرة، ورصيدك المجموع محفوظ.';
+              statusEl.textContent = 'وصلت لحد إعلانات اليوم (10). ارجع بكرة، ورصيدك ينتهي آخر اليوم.';
             } else if (challenge.error === 'cooldown') {
               statusEl.textContent = `استنى ${format.format(Number(challenge.retry_after) || 30)} ثانية قبل الإعلان الجاي.`;
             } else if (challenge.error === 'invalid_init_data') {
               statusEl.textContent = 'افتح الصفحة دي من زرار البوت عشان الفصول تتسجل على حسابك.';
             } else if (challenge.error === 'too_many_challenges') {
-              statusEl.textContent = 'محاولات كتير النهاردة. استنى شوية وجرّب تاني، ورصيدك محفوظ.';
+              statusEl.textContent = 'محاولات كتير النهاردة. استنى شوية وجرّب تاني، ورصيدك ينتهي آخر اليوم.';
             } else {
               statusEl.textContent = 'تعذر بدء الإعلان دلوقتي (' + (challenge.error || 'خطأ') + '). جرّب تاني بعد شوية.';
             }
@@ -557,7 +558,7 @@
             }
           }
 
-          // 3) مطالبة آمنة بعد الإتمام فقط: +30 فصلًا و15 نقطة ومكافآت المراحل مرة واحدة للتحدي.
+          // 3) مطالبة آمنة بعد الإتمام فقط: +30 فصلًا و25 نقطة ومكافآت المراحل مرة واحدة للتحدي.
           statusEl.textContent = 'بنسجّل الفصول على حسابك…';
           let claim = await apiPost('/api/ads/claim', {
             challenge_id: challenge.challenge_id,
@@ -575,8 +576,10 @@
           if (claim.data.success) {
             renderInfo(claim.data);
             statusEl.textContent =
-              `✅ تم يا بطل! اتضاف ${format.format(Number(claim.data.reward) || 30)} فصلًا و${format.format(Number(claim.data.points_reward) || 15)} نقطة. ` +
-              (Number(claim.data.bonus_chapters) > 0 ? `🎁 وصندوق المكافآت اداك +${format.format(Number(claim.data.bonus_chapters))} فصل! ` : `فاضل لك ${format.format(Number(claim.data.ads_to_chest) || 0)} إعلان على صندوق +50 فصل. `) +
+              `✅ تم يا بطل! اتضاف ${format.format(Number.isFinite(Number(claim.data.reward)) ? Number(claim.data.reward) : 30)} فصلًا و${format.format(Number.isFinite(Number(claim.data.points_reward)) ? Number(claim.data.points_reward) : 25)} نقطة. ` +
+              ((Number(claim.data.bonus_saved_tomorrow) || 0) + (Number(claim.data.streak_saved_tomorrow) || 0) > 0 ? `🎁 واتحفظ لك ${format.format((Number(claim.data.bonus_saved_tomorrow) || 0) + (Number(claim.data.streak_saved_tomorrow) || 0))} فصل لبكرة. ` : '') +
+              (Number(claim.data.bonus_nominal) > 0 ? `🎁 وصندوق المكافآت اداك +${format.format(Number(claim.data.bonus_chapters) || 0)} فصل! ` : `فاضل لك ${format.format(Number(claim.data.ads_to_chest) || 0)} إعلان على صندوق +50 فصل. `) +
+              (Number(claim.data.streak_chest_nominal) > 0 ? `🔥 وصندوق سلسلة الفرجة اداك +${format.format(Number(claim.data.streak_chest) || 0)} فصل! ` : `سلسلة فرجتك ${format.format(Number(claim.data.ad_streak) || 0)} يوم. `) +
               (claim.data.temp_vip_granted ? `🎉 وكسبت VIP مؤقت ${format.format(Number(claim.data.temp_vip_hours) || 6)} ساعات! ` : `فاضل لك ${format.format(Number(claim.data.ads_to_temp_vip) || 0)} إعلان على VIP مؤقت 6 ساعات. `) +
               (claim.data.avatar_credit_granted ? '🎨 وكسبت تصميم أفاتار مجاني + لقب، هتلاقيه في ملفك الشخصي! ' : '') +
               `المتاح لك النهاردة: ${format.format(Number(claim.data.available_today) || 0)} فصل.`;
@@ -586,7 +589,7 @@
               statusEl.textContent = 'الإعلان ده اتسجل قبل كده على حسابك.';
               await refreshStatus();
             } else if (claim.data.error === 'daily_cap') {
-              statusEl.textContent = 'وصلت لحد إعلانات اليوم (10). رصيدك المجموع محفوظ.';
+              statusEl.textContent = 'وصلت لحد إعلانات اليوم (10). رصيدك ينتهي آخر اليوم.';
             } else {
               statusEl.textContent = 'تعذر تسجيل الإعلان. جرّب إعلان جديد بعد شوية.';
             }
