@@ -345,8 +345,12 @@
       // صيغة BlockId حسب وثائق AdsGram الرسمية: Reward أرقام فقط ("66337")،
       // وبادئة int- للـInterstitial فقط — استخدامها مع Reward يرمي AdsgramError.
       const monetagShow = () => window.show_12431175;
-      try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch { /* اختياري */ }
+      // مفيش Monetag preload خالص: التحميل المسبق كان بيتنادى بعد كل محاولة
+      // في finally، فشيلناه نهائيًا عشان ما يظهرش أي إعلان مونتاج بعد ما
+      // إعلان AdsGram يخلص. مونتاج بيتحمّل عند الحاجة كبديل فشل حقيقي بس.
       let adsgram = null;
+      // محاولة AdsGram الحالية: أحداث SDK بتتوجه لها هي بس.
+      let adsgramAttempt = null;
       function initAdsgram() {
         // إعادة تهيئة عند كل محاولة: لو SDK اتأخر أو اتحجب وقت فتح الصفحة
         // ما يفضلش الزر ميت طول الجلسة (ده كان سبب «بدوس ومفيش حاجة بتحصل»).
@@ -362,6 +366,13 @@
                 adsgram.addEventListener(eventName, () => console.warn('AdsGram', eventName));
               } catch { /* حدث غير مدعوم في نسخة SDK دي: نتجاهله. */ }
             }
+            // onStart = الإعلان ظهر فعلًا، وonReward = اتشاف للآخر (وثائق
+            // AdsGram). دول إشارة الإتمام الحاسمة: لو onReward وصل، المحاولة
+            // نجحت نهائيًا وممنوع أي بديل بعده مهما حصل للوعد بعدها.
+            try {
+              adsgram.addEventListener('onStart', () => adsgramAttempt?.onStart());
+              adsgram.addEventListener('onReward', () => adsgramAttempt?.onReward());
+            } catch { /* أحداث غير مدعومة: نعتمد على نتيجة الوعد بس. */ }
           }
         } catch (error) {
           console.warn('AdsGram init:', error);
@@ -371,22 +382,93 @@
       }
       initAdsgram();
 
+      function showAdsgram() {
+        const sdk = initAdsgram();
+        if (!sdk) return Promise.reject(new Error('adsgram_unavailable'));
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          let started = false;
+          let rewarded = false;
+          // السبب الجذري للإعلان التاني: المهلة القديمة 45 ثانية كانت
+          // بتعدّ التحميل والمشاهدة معًا، فلو الإعلان طول (تحميل بطيء +
+          // مشاهدة للآخر) المهلة تخلص ويترفض الوعد فيتفتح بديل مونتاج
+          // بعد ما AdsGram خلص فعلًا. الحل: مهلة تحميل قصيرة قبل الظهور
+          // بس، ومهلة مشاهدة طويلة بعد الظهور، وonReward يقفل النجاح.
+          const finish = (fn, value) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimer);
+            clearTimeout(watchTimer);
+            if (adsgramAttempt === attempt) adsgramAttempt = null;
+            fn(value);
+          };
+          const attempt = {
+            onStart() {
+              started = true;
+              clearTimeout(loadTimer);
+            },
+            onReward() {
+              rewarded = true;
+              finish(resolve, { done: true, description: 'onReward' });
+            }
+          };
+          adsgramAttempt = attempt;
+          const loadTimer = setTimeout(() => {
+            if (!started && !rewarded) {
+              // ما ظهرش أصلًا: دمّر أي بانر متأخر عشان ما يطلعش بعد البديل.
+              try { sdk.destroy?.(); } catch { /* تجاهل */ }
+              finish(reject, new Error('adsgram_load_timeout'));
+            }
+          }, 25000);
+          const watchTimer = setTimeout(() => {
+            if (rewarded) {
+              finish(resolve, { done: true, description: 'onReward' });
+            } else {
+              try { sdk.destroy?.(); } catch { /* تجاهل */ }
+              finish(reject, new Error('adsgram_timeout'));
+            }
+          }, 180000);
+          let showPromise;
+          try {
+            showPromise = sdk.show();
+          } catch (error) {
+            finish(reject, error);
+            return;
+          }
+          Promise.resolve(showPromise).then((result) => {
+            // نجاح شبكة واحدة ينهي المحاولة نهائيًا: لا بديل بعده أبدًا.
+            if (rewarded || !result || result.done !== false) {
+              finish(resolve, result || { done: true });
+            } else {
+              finish(reject, new Error('adsgram_not_completed'));
+            }
+          }, (error) => {
+            // رفض بعد إتمام فعلي (onReward أو done:true) = نجاح، مش بديل.
+            if (rewarded || error?.done === true) {
+              finish(resolve, { done: true });
+            } else {
+              finish(reject, error);
+            }
+          });
+        });
+      }
+
       async function showNetwork(network) {
-        // مهلة صارمة: عرض ما بيردش = فشل واضح وبديل، مش صمت للأبد.
         if (network === 'monetag') {
           const show = monetagShow();
           if (typeof show !== 'function') throw new Error('monetag_unavailable');
+          // timeout:20 عند مونتاج بيحدّ مرحلة التحميل بس (وثائقهم)،
+          // ومهلتنا 180 ثانية للمشاهدة كلها عشان ما نبدّلش بعد إتمام.
           await withTimeout(
-            Promise.resolve(show({ type: 'end', ymid: userId ? String(userId) : undefined })),
-            45000, 'monetag_timeout');
+            Promise.resolve(show({
+              type: 'end',
+              timeout: 20,
+              ymid: userId ? String(userId) : undefined
+            })),
+            180000, 'monetag_timeout');
           return;
         }
-        const sdk = initAdsgram();
-        if (!sdk) throw new Error('adsgram_unavailable');
-        const result = await withTimeout(Promise.resolve(sdk.show()), 45000, 'adsgram_timeout');
-        // Reward بيتحل بس لو اتشاف للآخر؛ أي نتيجة done:false = فشل
-        // يروح للبديل، ومفيش مكافأة على إعلان ما اكتملش.
-        if (result && result.done === false) throw new Error('adsgram_not_completed');
+        await showAdsgram();
       }
 
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -430,11 +512,15 @@
           }
           renderInfo(challenge);
 
-          // 2) عرض الشبكة المختارة، وبديل تلقائي للشبكة الأخرى مرة واحدة.
+          // 2) عرض الشبكة المختارة، وبديل تلقائي للشبكة الأخرى مرة واحدة
+          // عند فشل حقيقي بس. نجاح أي شبكة يقفل المحاولة: لا إعلان تاني.
           let network = challenge.network;
+          let completed = false;
           try {
             await showNetwork(network);
+            completed = true;
           } catch (firstError) {
+            if (completed) throw firstError;
             console.warn('Ad show:', network, firstError);
             const fallback = await apiPost('/api/ads/fallback', {
               challenge_id: challenge.challenge_id
@@ -513,7 +599,8 @@
           adButton.removeAttribute('aria-busy');
           if (lastInfo) renderInfo(lastInfo);
           else adButton.disabled = false;
-          try { monetagShow()?.({ type: 'preload' })?.catch(() => {}); } catch { /* اختياري */ }
+          // مفيش preload هنا عن قصد: أي نداء مونتاج بعد انتهاء المحاولة
+          // ممكن يبان كإعلان تاني، فالمحاولة بتنتهي هنا نهائيًا.
         }
       });
 
