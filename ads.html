@@ -320,8 +320,8 @@
       async function refreshStatus() {
         if (!initData) {
           balanceEl.textContent = '—';
-          adButton.disabled = true;
-          statusEl.textContent = 'افتح الصفحة دي من زرار البوت عشان الفصول تتسجل على حسابك.';
+          adButton.disabled = false;
+          statusEl.textContent = '⚠️ الصفحة دي مفتوحة من غير حسابك: افتحها من زرار «إعلان اختياري» جوه البوت عشان الإعلان يظهر والفصول تتسجل على حسابك.';
           return;
         }
         try {
@@ -358,6 +358,21 @@
       let adsgram = null;
       // محاولة AdsGram الحالية: أحداث SDK بتتوجه لها هي بس.
       let adsgramAttempt = null;
+      let lastAdsgramReason = '';
+      function logAttempt(network, result, reason) {
+        if (!initData) return;
+        apiPost('/api/ads/attempt-log', { network, result, reason: String(reason || '').slice(0, 60) }).catch(() => {});
+      }
+      function adErrorArabic(error) {
+        const code = String(error?.message || error || '');
+        if (code.includes('banner_not_found') || code.includes('not_found')) return 'AdsGram معندهاش إعلان متاح لحسابك/منطقتك دلوقتي (no fill)';
+        if (code.includes('sdk_missing') || code.includes('unavailable')) return 'مكتبة AdsGram ما اتحمّلتش (محجوبة أو الشبكة ضعيفة)';
+        if (code.includes('load_timeout')) return 'AdsGram ما ردتش في وقتها ومفيش إعلان ظهر';
+        if (code.includes('timeout')) return 'الإعلان طول وما اكتملش';
+        if (code.includes('not_completed')) return 'الإعلان اتقفل قبل ما يخلص';
+        if (code.includes('too_long') || code.includes('non_stop')) return 'AdsGram وقفت العرض مؤقتًا (حد جلسة)';
+        return 'خطأ AdsGram: ' + (code || 'غير معروف');
+      }
       function initAdsgram() {
         // إعادة تهيئة عند كل محاولة: لو SDK اتأخر أو اتحجب وقت فتح الصفحة
         // ما يفضلش الزر ميت طول الجلسة (ده كان سبب «بدوس ومفيش حاجة بتحصل»).
@@ -370,7 +385,7 @@
             // ويبدّل للشبكة التانية بهدوء من غير تعليق.
             for (const eventName of ['onBannerNotFound', 'onNonStopShow', 'onTooLongSession', 'onError']) {
               try {
-                adsgram.addEventListener(eventName, () => console.warn('AdsGram', eventName));
+                adsgram.addEventListener(eventName, () => { lastAdsgramReason = eventName; console.warn('AdsGram', eventName); adsgramAttempt?.onSdkError?.(eventName); });
               } catch { /* حدث غير مدعوم في نسخة SDK دي: نتجاهله. */ }
             }
             // onStart = الإعلان ظهر فعلًا، وonReward = اتشاف للآخر (وثائق
@@ -391,7 +406,7 @@
 
       function showAdsgram() {
         const sdk = initAdsgram();
-        if (!sdk) return Promise.reject(new Error('adsgram_unavailable'));
+        if (!sdk) return Promise.reject(new Error(window.Adsgram ? 'adsgram_init_failed' : 'adsgram_sdk_missing'));
         return new Promise((resolve, reject) => {
           let settled = false;
           let started = false;
@@ -417,6 +432,12 @@
             onReward() {
               rewarded = true;
               finish(resolve, { done: true, description: 'onReward' });
+            },
+            onSdkError(eventName) {
+              if (!started && !rewarded) {
+                const map = { onBannerNotFound: 'adsgram_banner_not_found', onNonStopShow: 'adsgram_non_stop', onTooLongSession: 'adsgram_too_long', onError: 'adsgram_error' };
+                finish(reject, new Error(map[eventName] || 'adsgram_error'));
+              }
             }
           };
           adsgramAttempt = attempt;
@@ -478,7 +499,12 @@
       }
 
       async function showNetwork(network) {
-        await ensureSdk(network);
+        statusEl.textContent = network === 'adsgram'
+          ? '🔎 جاري البحث عن إعلان AdsGram…'
+          : '🔎 جاري البحث عن إعلان بديل…';
+        const sdkOk = await ensureSdk(network);
+        if (!sdkOk) throw new Error(network + '_sdk_missing');
+        logAttempt(network, 'started', '');
         if (network === 'monetag') {
           const show = monetagShow();
           if (typeof show !== 'function') throw new Error('monetag_unavailable');
@@ -504,13 +530,13 @@
           return;
         }
         if (!initData) {
-          statusEl.textContent = 'افتح الصفحة دي من زرار البوت عشان الفصول تتسجل على حسابك.';
+          statusEl.textContent = '⚠️ مفيش إعلان هيظهر من هنا: الصفحة مفتوحة بره البوت. اقفلها وافتحها من زرار «إعلان اختياري» جوه البوت.';
           return;
         }
         busy = true;
         adButton.disabled = true;
         adButton.setAttribute('aria-busy', 'true');
-        statusEl.textContent = 'جاري تجهيز الإعلان…';
+        statusEl.textContent = '🔎 جاري البحث عن إعلان AdsGram…';
         try {
           // 1) تحدي سيرفر أحادي يبدأ قبل العرض ويفحص حد اليوم والتهدئة.
           const start = await apiPost('/api/ads/challenge');
@@ -544,21 +570,25 @@
           try {
             await showNetwork(network);
             completed = true;
+            logAttempt(network, 'completed', '');
           } catch (firstError) {
+            logAttempt(network, 'failed', firstError?.message || firstError);
             if (completed) throw firstError;
             console.warn('Ad show:', network, firstError);
             const fallback = await apiPost('/api/ads/fallback', {
               challenge_id: challenge.challenge_id
             });
             if (!fallback.data.success || !fallback.data.network) {
-              statusEl.textContent = 'مفيش إعلان متاح دلوقتي. جرّب تاني بعد شوية، ومفيش حاجة اتخصمت.';
+              statusEl.textContent = '⚠️ ' + adErrorArabic(firstError) + '. دوس الزر تاني بعد شوية، ومفيش حاجة اتخصمت.';
               return;
             }
             network = fallback.data.network;
-            statusEl.textContent = 'بنجهّز إعلان بديل…';
+            statusEl.textContent = '⚠️ ' + adErrorArabic(firstError) + ' — بنجرّب الشبكة البديلة…';
             try {
               await showNetwork(network);
+              logAttempt(network, 'completed', '');
             } catch (secondError) {
+              logAttempt(network, 'failed', secondError?.message || secondError);
               console.warn('Ad fallback show:', network, secondError);
               // توثيق فشل الشبكتين عند السيرفر: بعد فشلين موثقين رصيد طوارئ.
               try {
@@ -577,7 +607,7 @@
                   return;
                 }
               } catch { /* نكمل برسالة الفشل العادية. */ }
-              statusEl.textContent = 'شبكات الإعلانات مش بتوصل عندك (محجوبة أو الشبكة ضعيفة). جرّب شبكة تانية أو VPN، ولو اتكررت هنضيف رصيد طوارئ تلقائيًا.';
+              statusEl.textContent = '⚠️ ' + adErrorArabic(firstError) + '، والبديلة كمان فشلت (' + String(secondError?.message || secondError) + '). جرّب شبكة تانية أو VPN ودوس الزر تاني.';
               return;
             }
           }

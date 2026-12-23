@@ -2479,6 +2479,29 @@ function openWriter() {
 
 
 let ownerStatsTimer = null;
+let ownerSearchState = {q:'', html:''};
+async function ownerMemberSearch(){
+  const inp=document.getElementById('owner-member-q'); const out=document.getElementById('owner-member-out');
+  if(!inp||!out) return;
+  const q=inp.value.trim(); ownerSearchState.q=q;
+  if(!q){out.innerHTML='<p class="text-sm text-gray-400">اكتب اسم العضو أو اليوزرنيم أو الآي دي</p>'; ownerSearchState.html=out.innerHTML; return;}
+  out.innerHTML='<p class="text-sm text-gray-400">جارٍ البحث…</p>';
+  try{
+    await apiReady;
+    const r=await fetch(`${API_BASE_URL}/api/ads/owner-member-search`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg.initData||'',query:q})});
+    const d=await r.json();
+    if(!d.success){out.innerHTML='<p class="text-sm text-red-400">غير متاح: '+escStats(d.error||r.status)+'</p>';}
+    else if(!d.members.length){out.innerHTML='<p class="text-sm text-gray-400">مفيش عضو مطابق لـ «'+escStats(q)+'»</p>';}
+    else out.innerHTML=d.members.map(u=>{
+      const last=u.last_event?escStats(u.last_event.time)+' • '+escStats(u.last_event.event)+(u.last_event.network?' • '+escStats(u.last_event.network):'')+(u.last_event.reason?' • ⚠️ '+escStats(u.last_event.reason):''):'لا أحداث إعلانات';
+      const evs=(u.recent_events||[]).map(e=>'<p class="text-xs text-gray-400 py-1">'+escStats(e.time)+' • '+escStats(e.event)+(e.network?' • '+escStats(e.network):'')+(e.reason?' • '+escStats(e.reason):'')+'</p>').join('');
+      return '<div class="text-sm py-2 border-b border-white/5"><p><b>'+escStats(u.name)+'</b>'+(u.username?' <span class="text-gray-400">@'+escStats(u.username)+'</span>':'')+' <span class="text-gray-500">'+u.user_id+'</span> '+(u.is_vip?'💎 VIP '+(u.vip_type==='permanent'?'دائم':'مؤقت'):'')+'</p>'
+      +'<p class="text-gray-400">📺 اليوم '+u.ads_today+' • إجمالي مكتمل '+u.ads_total+' • بدأ '+u.ads_issued+' • فشل '+u.ads_failed+'</p>'
+      +'<p class="text-gray-400">🏦 رصيد '+u.credit+' فصل • خزنة '+u.vault_credit+' • 🌟 '+u.points+' نقطة'+(u.reward_title?' • '+escStats(u.reward_title):'')+'</p>'
+      +'<p>آخر حدث: '+last+'</p>'+evs+'</div>';}).join('');
+  }catch(e){out.innerHTML='<p class="text-sm text-red-400">تعذر البحث</p>';}
+  ownerSearchState.html=out.innerHTML;
+}
 function escStats(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function openOwnerStats(){
   const modal=document.getElementById('owner-stats-modal');
@@ -2544,7 +2567,11 @@ async function loadOwnerStats(){
         <p class="text-gray-400">✅ أكمل ${u.ads_completed} • ▶️ بدأ ${u.ads_issued} • ❌ فشل ${u.ads_failed} • 💎 VIP مؤقت ${u.temp_vip_grants} مرة • اليوم ${u.ads_today}</p>
         <p class="text-gray-400">🏦 رصيد ${u.credit} فصل • 🌟 ${u.points} نقطة • 🎨 أفاتار مجاني ${u.avatar_credits} • آخر نشاط ${escStats(u.last_activity_text)}</p>
       </div>`).join('')||'<p class="text-gray-500">لسه مفيش إعلانات مكتملة</p>')+'</div>';
-    box.innerHTML=vipCard+vipList+topList+card('اليوم '+escStats(d.day),d.today)+card('الشهر',d.month)+
+    const searchCard=`<div class="bg-[#130d0f] rounded-2xl border border-white/5 p-4 mb-4"><h3 class="font-black mb-2">🔎 بحث عن عضو</h3>
+      <div style="display:flex;gap:8px"><input id="owner-member-q" type="text" placeholder="اسم أو يوزرنيم أو آي دي" value="${escStats(ownerSearchState.q)}" onkeydown="if(event.key==='Enter')ownerMemberSearch()" style="flex:1;min-width:0;background:#1d1518;color:#e5e7eb;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px">
+      <button onclick="ownerMemberSearch()" style="background:#155C4A;color:#fff;border-radius:12px;padding:10px 16px;font-weight:800">بحث</button></div>
+      <div id="owner-member-out" class="mt-3">${ownerSearchState.html||'<p class="text-sm text-gray-400">اكتب اسم العضو أو اليوزرنيم أو الآي دي عشان تشوف شاف كام إعلان وآخر مشكلة عنده</p>'}</div></div>`;
+    box.innerHTML=searchCard+vipCard+vipList+topList+card('اليوم '+escStats(d.day),d.today)+card('الشهر',d.month)+
       `<div class="bg-[#130d0f] rounded-2xl border border-white/5 p-4 mb-4"><h3 class="font-black mb-2">آخر 15 دقيقة</h3>
        <p>${d.completed_last_15m.count} إعلان مكتمل من ${d.completed_last_15m.users} شخص</p></div>`+
       `<div class="bg-[#130d0f] rounded-2xl border border-white/5 p-4 mb-4"><h3 class="font-black mb-2">بدأوا اليوم ولم يكملوا (${d.incomplete_today.length})</h3>`+
