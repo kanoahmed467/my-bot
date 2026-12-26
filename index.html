@@ -1074,16 +1074,31 @@ const CONFIG_URLS = [
   "config.json"
 ];
 let API_BASE_URL = "https://thousands-cms-typing-leaders.trycloudflare.com";
-// 🛡️ v48.91: إرسال initData الموقّع تلقائيًا مع كل طلب API (وظائف فقط، بلا تغيير تصميم)
+// 🛡️ v48.92: إرسال initData الموقّع مع كل طلب API — هيدر + بديل query/body
+// لو البروكسي شال الهيدر (وظائف فقط، بلا تغيير تصميم)
 (function () {
   const _origFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
     try {
-      const url = typeof input === "string" ? input : (input && input.url) || "";
+      let url = typeof input === "string" ? input : (input && input.url) || "";
       if (url.includes("/api/") && tg && tg.initData) {
         init = init || {};
         const headers = new Headers(init.headers || (typeof input !== "string" ? input.headers : undefined) || {});
         if (!headers.has("X-Telegram-Init-Data")) headers.set("X-Telegram-Init-Data", tg.initData);
+        const method = String(init.method || (typeof input !== "string" ? input.method : "GET") || "GET").toUpperCase();
+        if (method === "GET" && !url.includes("init_data=")) {
+          url += (url.includes("?") ? "&" : "?") + "init_data=" + encodeURIComponent(tg.initData);
+          if (typeof input === "string") input = url;
+          else input = new Request(url, input);
+        } else if (method === "POST" && typeof init.body === "string") {
+          try {
+            const b = JSON.parse(init.body);
+            if (b && typeof b === "object" && !b.init_data) {
+              b.init_data = tg.initData;
+              init = Object.assign({}, init, { body: JSON.stringify(b) });
+            }
+          } catch (e) {}
+        }
         init = Object.assign({}, init, { headers });
       }
     } catch (e) {}
