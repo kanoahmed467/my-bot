@@ -9,10 +9,10 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-/* 🛡️ v48.94: initData + رابط API الحالي + تشخيص ذاتي (وظائف فقط) */
+/* 🛡️ v48.95: initData + رابط API الحالي + تشخيص ذاتي (وظائف فقط) */
 (function () {
-  window.SM_VERSION = "v48.94";
-  try { console.log("[SpeedManga] v48.94"); } catch (e) {}
+  window.SM_VERSION = "v48.95";
+  try { console.log("[SpeedManga] v48.95"); } catch (e) {}
   var _fetch = window.fetch.bind(window);
   function smInit() {
     try {
@@ -97,7 +97,7 @@
       var d = document.createElement("div");
       d.id = "sm-outside";
       d.setAttribute("style", "position:fixed;inset:0;z-index:99999;background:#0a0708;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif");
-      d.innerHTML = "<div style='font-size:44px'>⚡</div><div style='font-size:20px;font-weight:800'>افتح التطبيق من داخل تيليجرام</div><div style='opacity:.7;font-size:14px'>التطبيق بيشتغل من زرار البوت بس، عشان نتحقق من حسابك.</div><div style='opacity:.45;font-size:11px'>v48.94 · no_init_data</div>";
+      d.innerHTML = "<div style='font-size:44px'>⚡</div><div style='font-size:20px;font-weight:800'>افتح التطبيق من داخل تيليجرام</div><div style='opacity:.7;font-size:14px'>التطبيق بيشتغل من زرار البوت بس، عشان نتحقق من حسابك.</div><div style='opacity:.45;font-size:11px'>v48.95 · no_init_data</div>";
       (document.body || document.documentElement).appendChild(d);
     } catch (e) {}
   }
@@ -119,7 +119,7 @@
     if (!smIsApi(url)) return _fetch(input, init);
     return Promise.all([smWaitInit(), smResolveBase()]).then(function (vals) {
       var data = vals[0], base = vals[1];
-      if (!data) { smOutside(); smDiag("v48.94 · no_init_data · " + smPathHost(url)); throw new Error("outside_telegram"); }
+      if (!data) { smOutside(); smDiag("v48.95 · no_init_data · " + smPathHost(url)); throw new Error("outside_telegram"); }
       init = init || {};
       var headers = new Headers(init.headers || (typeof input !== "string" ? input.headers : undefined) || {});
       if (!headers.has("X-Telegram-Init-Data")) headers.set("X-Telegram-Init-Data", data);
@@ -128,13 +128,13 @@
       var newInput = typeof input === "string" ? newUrl : new Request(newUrl, input);
       return _fetch(newInput, Object.assign({}, init, { headers: headers, method: method })).then(function (r) {
         if (!r.ok && smImportant(newUrl)) {
-          var done = function (code) { smDiag("v48.94 · HTTP " + r.status + " · " + (code || "error") + " · " + smPathHost(newUrl)); };
+          var done = function (code) { smDiag("v48.95 · HTTP " + r.status + " · " + (code || "error") + " · " + smPathHost(newUrl)); };
           try { r.clone().json().then(function (d) { done(d && (d.error || d.message)); }).catch(function () { done(""); }); }
           catch (e) { done(""); }
         }
         return r;
       }, function (err) {
-        if (smImportant(newUrl)) smDiag("v48.94 · NETWORK · " + smPathHost(newUrl));
+        if (smImportant(newUrl)) smDiag("v48.95 · NETWORK · " + smPathHost(newUrl));
         throw err;
       });
     });
@@ -154,10 +154,87 @@
     if (smIsApi(this.__smUrl || "")) { var d = smInit(); if (d) { try { _setH.call(this, "X-Telegram-Init-Data", d); } catch (e) {} } }
     return _send.apply(this, arguments);
   };
+
+  /* 🖼️ v48.95: صور القارئ/الأغلفة — <img> لا يمر على fetch ولا يرسل هيدر،
+     وروابط /api/img القادمة من السيرفر قد تحمل أصلًا قديمًا/ميتًا
+     (API_PUBLIC_URL الافتراضي) بينما الرابط الحي في config.json.
+     نعيد كتابة أصل أي صورة /api/ للرابط الحي + init_data في query،
+     للصور الثابتة والديناميكية (new Image / setAttribute / DOM). */
+  function smFixImgUrl(url, base) {
+    if (!smIsApi(url)) return url;
+    var out = smRewriteBase(url, base || smStoredBase());
+    var d = smInit();
+    if (d) out = smAddQuery(out, d);
+    return out;
+  }
+  window.__smFixImgUrl = smFixImgUrl;
+  function smApplyImg(img, url) {
+    if (!url || img.__smApplying) return;
+    var base = smStoredBase();
+    if (base) {
+      img.__smApplying = true;
+      try { _imgSrcSet.call(img, smFixImgUrl(url, base)); } finally { img.__smApplying = false; }
+      return;
+    }
+    smResolveBase().then(function (b) {
+      if (img.__smPending !== url) return;
+      img.__smApplying = true;
+      try { _imgSrcSet.call(img, smFixImgUrl(url, b)); } finally { img.__smApplying = false; }
+    });
+  }
+  var _imgDesc = window.HTMLImageElement ? Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, "src") : null;
+  var _imgSrcSet = _imgDesc && _imgDesc.set;
+  if (_imgSrcSet) {
+    Object.defineProperty(window.HTMLImageElement.prototype, "src", {
+      configurable: true, enumerable: _imgDesc.enumerable,
+      get: _imgDesc.get,
+      set: function (url) {
+        if (typeof url === "string" && smIsApi(url) && !this.__smApplying) {
+          this.__smPending = url;
+          smApplyImg(this, url);
+          return;
+        }
+        _imgSrcSet.call(this, url);
+      }
+    });
+    var _setAttr = window.HTMLImageElement.prototype.setAttribute;
+    window.HTMLImageElement.prototype.setAttribute = function (name, value) {
+      if (String(name).toLowerCase() === "src" && typeof value === "string" && smIsApi(value)) {
+        this.src = value; return;
+      }
+      return _setAttr.apply(this, arguments);
+    };
+  }
+  function smFixImgsIn(node) {
+    try {
+      var imgs = [];
+      if (node && node.tagName === "IMG") imgs.push(node);
+      if (node && node.querySelectorAll) imgs = imgs.concat([].slice.call(node.querySelectorAll("img")));
+      imgs.forEach(function (img) {
+        var raw = img.getAttribute && img.getAttribute("src");
+        if (raw && smIsApi(raw) && !img.__smFixed) { img.__smFixed = true; img.src = raw; }
+      });
+    } catch (e) {}
+  }
+  window.__smFixImgsIn = smFixImgsIn;
+  try {
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        [].slice.call(m.addedNodes || []).forEach(smFixImgsIn);
+        if (m.type === "attributes" && m.target && m.target.tagName === "IMG") smFixImgsIn(m.target);
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+  } catch (e) {}
+  document.addEventListener("error", function (e) {
+    var t = e && e.target;
+    if (t && t.tagName === "IMG" && smIsApi(t.src || "")) {
+      smDiag("v48.95 · IMG · " + smPathHost(t.src));
+    }
+  }, true);
   document.addEventListener("DOMContentLoaded", function () {
     try {
       var m = document.createElement("div");
-      m.textContent = "v48.94";
+      m.textContent = "v48.95";
       m.setAttribute("style", "position:fixed;bottom:4px;inset-inline-end:6px;z-index:99998;opacity:.45;font-size:10px;color:#fff;pointer-events:none;font-family:sans-serif");
       document.body.appendChild(m);
     } catch (e) {}
